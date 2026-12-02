@@ -225,7 +225,7 @@ void init_WifiManager()
   WiFiManagerParameter time_text_box_num("TimeZone", "TimeZone fromUTC (-12/+12)", charZone, 3);
 
   // Difficulty the miner suggests to the pool (1 = lowest difficulty of the Cheetahcoin pool)
-  char charDiff[16];
+  char charDiff[24];
   snprintf(charDiff, sizeof(charDiff), "%.10g", Settings.PoolDifficulty);
   WiFiManagerParameter diff_text_box("PoolDiff", "Diff (max difficulty to suggest to the pool, 1 = Cheetahcoin pool)", charDiff, 15);
 
