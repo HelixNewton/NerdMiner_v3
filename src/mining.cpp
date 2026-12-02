@@ -126,7 +126,7 @@ bool checkPoolInactivity(unsigned int keepAliveTime, unsigned long inactivityTim
       mLastTXtoPool = time_now;
       Serial.println("  Sending  : KeepAlive suggest_difficulty");
       //if (client.print("{}\n") == 0) {
-      tx_suggest_difficulty(client, DEFAULT_DIFFICULTY);
+      tx_suggest_difficulty(client, Settings.PoolDifficulty);
       /*if(tx_suggest_difficulty(client, DEFAULT_DIFFICULTY)){
         Serial.println("  Sending keepAlive to pool -> Detected client disconnected");
         return true;
@@ -251,7 +251,7 @@ void runStratumWorker(void *name) {
 #endif
 
   // connect to pool  
-  double currentPoolDifficulty = DEFAULT_DIFFICULTY;
+  double currentPoolDifficulty = Settings.PoolDifficulty;
   uint32_t nonce_pool = 0;
   uint32_t job_pool = 0xFFFFFFFF;
   uint32_t last_job_time = millis();
@@ -293,7 +293,8 @@ void runStratumWorker(void *name) {
       tx_mining_auth(client, mWorker.wName, mWorker.wPass); //Don't verifies authoritzation, TODO
       //tx_mining_auth2(client, mWorker.wName, mWorker.wPass); //Don't verifies authoritzation, TODO
 
-      // STEP 3: Suggest pool difficulty
+      // STEP 3: Suggest pool difficulty (the Diff setting; the pool's set_difficulty overrides it)
+      currentPoolDifficulty = Settings.PoolDifficulty;
       tx_suggest_difficulty(client, currentPoolDifficulty);
 
       isMinerSuscribed=true;
@@ -450,8 +451,10 @@ void runStratumWorker(void *name) {
                                         {
                                           if (itt->second->diff > best_diff)
                                             best_diff = itt->second->diff;
-                                          if (itt->second->is32bit)
-                                            shares++;
+                                          // Count every share the pool accepted. This used to count only
+                                          // hashes with 32 leading zero bits, so pools that hand out a
+                                          // lower difficulty never moved the counter.
+                                          shares++;
                                           if (itt->second->isValid)
                                           {
                                             Serial.println("CONGRATULATIONS! Valid block found");
