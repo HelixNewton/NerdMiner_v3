@@ -341,6 +341,7 @@ static void handleApiConfigGet() {
     doc["wallet"]     = String(Settings.BtcWallet);
     doc["pool_pass"]  = String(Settings.PoolPassword);
     doc["timezone"]   = Settings.Timezone;
+    doc["pool_diff"]  = Settings.PoolDifficulty;
     doc["save_stats"] = Settings.saveStats;
     doc["alert_url"]     = Settings.alertUrl;
     doc["alert_service"] = Settings.alertService;
@@ -606,6 +607,8 @@ static void handleApiConfigPost() {
     strncpy(Settings.BtcWallet, wallet.c_str(), sizeof(Settings.BtcWallet) - 1);
     if (doc.containsKey("timezone"))
         Settings.Timezone = (int)doc["timezone"];
+    if (doc.containsKey("pool_diff"))
+        Settings.PoolDifficulty = sanitizePoolDifficulty(doc["pool_diff"].as<double>());
     if (doc.containsKey("save_stats"))
         Settings.saveStats = (bool)doc["save_stats"];
 

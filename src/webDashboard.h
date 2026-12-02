@@ -904,6 +904,7 @@ code{font-family:ui-monospace,monospace;font-size:11px;background:var(--bd);padd
         <div class="fg"><label class="fl" for="cPort">Pool port</label><input class="fi" id="cPort" type="number" min="1" max="65535" placeholder="21496"></div>
       </div>
       <div class="fg"><label class="fl" for="cPass">Pool password</label><input class="fi" id="cPass" type="text" placeholder="x"></div>
+      <div class="fg"><label class="fl" for="cDiff">Diff — difficulty suggested to the pool (1 = Cheetahcoin pool)</label><input class="fi" id="cDiff" type="number" min="0.00001" max="1000000" step="any" placeholder="1"></div>
       <div class="fr2">
         <div class="fg"><label class="fl" for="cTz">Timezone (UTC offset)</label><input class="fi" id="cTz" type="number" min="-12" max="14" placeholder="0"></div>
         <div class="fg"><label class="fl" for="cThemeSel">Theme — saved in this browser</label>
@@ -2019,6 +2020,7 @@ async function loadCfg(){
     el('cWallet').value=d.wallet||'';el('cUrl').value=d.pool_url||'';
     el('cPort').value=d.pool_port||'';el('cPass').value=d.pool_pass||'';
     el('cTz').value=d.timezone||0;el('cSave').checked=!!d.save_stats;
+    el('cDiff').value=(d.pool_diff!=null?d.pool_diff:1);
     tz=d.timezone||0;saveStats=!!d.save_stats;
     el('cAlUrl').value=d.alert_url||'';
     if(d.alert_service)el('cAlSvc').value=d.alert_service;
@@ -2039,6 +2041,7 @@ async function saveCfg(){
   var body={wallet:el('cWallet').value.trim(),pool_url:el('cUrl').value.trim(),
     pool_port:parseInt(el('cPort').value)||21496,pool_pass:el('cPass').value.trim(),
     timezone:parseInt(el('cTz').value)||0,save_stats:el('cSave').checked,
+    pool_diff:parseFloat(el('cDiff').value)||1,
     alert_url:el('cAlUrl').value.trim(),alert_service:el('cAlSvc').value};
   if(!body.wallet){toast('Wallet address required','err');return;}
   if(!body.pool_url){toast('Pool URL required','err');return;}
