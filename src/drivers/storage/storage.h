@@ -20,6 +20,9 @@
 #define DEFAULT_SAVESTATS	false
 #define DEFAULT_INVERTCOLORS	false
 #define DEFAULT_BRIGHTNESS	250
+// Difficulty the miner suggests to the pool and starts with (the pool's own set_difficulty
+// overrides it). 1 matches the Cheetahcoin pool, whose lowest difficulty is 1.
+#define DEFAULT_POOL_DIFFICULTY	1.0
 // WireGuard VPN (full-tunnel client) — all empty/disabled by default
 #define DEFAULT_WG_ENABLED	false
 #define DEFAULT_WG_LOCALIP	""
@@ -47,6 +50,7 @@
 #define JSON_KEY_STATS2NV	"SaveStats"
 #define JSON_KEY_INVCOLOR	"invertColors"
 #define JSON_KEY_BRIGHTNESS	"Brightness"
+#define JSON_KEY_POOLDIFF	"PoolDifficulty"
 #define JSON_KEY_WG_ENABLED	"wgEnabled"
 #define JSON_KEY_WG_LOCALIP	"wgLocalIP"
 #define JSON_KEY_WG_ENDPOINT	"wgEndpoint"
@@ -66,6 +70,7 @@
 #define JSON_SPIFFS_KEY_STATS2NV	"saveStatsToNVS"
 #define JSON_SPIFFS_KEY_INVCOLOR	"invertColors"
 #define JSON_SPIFFS_KEY_BRIGHTNESS	"Brightness"
+#define JSON_SPIFFS_KEY_POOLDIFF	"poolDifficulty"
 
 // settings
 struct TSettings
@@ -80,6 +85,7 @@ struct TSettings
 	bool saveStats{ DEFAULT_SAVESTATS };
 	bool invertColors{ DEFAULT_INVERTCOLORS };
 	int Brightness{ DEFAULT_BRIGHTNESS };
+	double PoolDifficulty{ DEFAULT_POOL_DIFFICULTY };
 	// WireGuard VPN — a WireGuard base64 key is 44 chars; IPs/hostnames short
 	bool wgEnabled{ DEFAULT_WG_ENABLED };
 	String wgLocalIP{ DEFAULT_WG_LOCALIP };
@@ -92,5 +98,11 @@ struct TSettings
 	String alertUrl{ DEFAULT_ALERT_URL };
 	String alertService{ DEFAULT_ALERT_SVC };
 };
+
+// Accept only a sane difficulty (0.00001 .. 1000000); anything else falls back to the default
+inline double sanitizePoolDifficulty(double d)
+{
+	return (d >= 0.00001 && d <= 1000000.0) ? d : DEFAULT_POOL_DIFFICULTY;
+}
 
 #endif // _STORAGE_H_

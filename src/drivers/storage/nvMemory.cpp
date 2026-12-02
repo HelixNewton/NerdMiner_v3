@@ -38,6 +38,7 @@ bool nvMemory::saveConfig(TSettings* Settings)
         json[JSON_SPIFFS_KEY_STATS2NV] = Settings->saveStats;
         json[JSON_SPIFFS_KEY_INVCOLOR] = Settings->invertColors;
         json[JSON_SPIFFS_KEY_BRIGHTNESS] = Settings->Brightness;
+        json[JSON_SPIFFS_KEY_POOLDIFF] = Settings->PoolDifficulty;
         json[JSON_KEY_WG_ENABLED] = Settings->wgEnabled;
         json[JSON_KEY_WG_LOCALIP] = Settings->wgLocalIP;
         json[JSON_KEY_WG_ENDPOINT] = Settings->wgEndpoint;
@@ -122,6 +123,8 @@ bool nvMemory::loadConfig(TSettings* Settings)
                     } else {
                         Settings->Brightness = 250;
                     }
+                    if (json.containsKey(JSON_SPIFFS_KEY_POOLDIFF))
+                        Settings->PoolDifficulty = sanitizePoolDifficulty(json[JSON_SPIFFS_KEY_POOLDIFF].as<double>());
                     // WireGuard — absent keys leave the struct defaults intact
                     if (json.containsKey(JSON_KEY_WG_ENABLED))
                         Settings->wgEnabled = json[JSON_KEY_WG_ENABLED].as<bool>();

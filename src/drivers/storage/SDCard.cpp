@@ -133,6 +133,8 @@ bool SDCard::loadConfigFile(TSettings* Settings)
                     } else {
                         Settings->Brightness = 250;
                     }
+                    if (json.containsKey(JSON_KEY_POOLDIFF))
+                        Settings->PoolDifficulty = sanitizePoolDifficulty(json[JSON_KEY_POOLDIFF].as<double>());
                     // Serial.printf("Carteira Lida SD:%s\n", Settings.BtcWallet);       
                     Serial.printf("Carteira Lida SDs:%s\n", Settings->BtcWallet);                       
                     return true;
