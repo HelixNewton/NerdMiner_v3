@@ -4,7 +4,9 @@
 #include "webDashboard.h"
 #include <Arduino.h>
 #include <WebServer.h>
-#include <Update.h>
+#ifndef ARDUINO_ARCH_RP2040
+#include <Update.h>   // Pico W: no web OTA
+#endif
 #include <esp_ota_ops.h>
 #include <ArduinoJson.h>
 #include <WiFi.h>
