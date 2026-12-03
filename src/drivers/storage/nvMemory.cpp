@@ -47,6 +47,11 @@ bool nvMemory::saveConfig(TSettings* Settings)
         json[JSON_KEY_WG_PSK] = Settings->wgPresharedKey;
         json[JSON_KEY_ALERT_URL] = Settings->alertUrl;
         json[JSON_KEY_ALERT_SVC] = Settings->alertService;
+#ifdef ARDUINO_ARCH_RP2040
+        // The Pico W has no WiFiManager/NVS to remember the network, so keep it here
+        json[JSON_KEY_SSID] = Settings->WifiSSID;
+        json[JSON_KEY_PASW] = Settings->WifiPW;
+#endif
 
         // Open config file
         File configFile = SPIFFS.open(JSON_CONFIG_FILE, "w");
@@ -104,6 +109,10 @@ bool nvMemory::loadConfig(TSettings* Settings)
                 if (!error)
                 {
                     Settings->PoolAddress = json[JSON_SPIFFS_KEY_POOLURL] | Settings->PoolAddress;
+#ifdef ARDUINO_ARCH_RP2040
+                    Settings->WifiSSID = json[JSON_KEY_SSID] | Settings->WifiSSID;
+                    Settings->WifiPW = json[JSON_KEY_PASW] | Settings->WifiPW;
+#endif
                     strcpy(Settings->PoolPassword, json[JSON_SPIFFS_KEY_POOLPASS] | Settings->PoolPassword);
                     strcpy(Settings->BtcWallet, json[JSON_SPIFFS_KEY_WALLETID] | Settings->BtcWallet);
                     if (json.containsKey(JSON_SPIFFS_KEY_POOLPORT))

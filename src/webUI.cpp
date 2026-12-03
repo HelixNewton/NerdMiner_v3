@@ -93,7 +93,15 @@ static const char* const EVR_KIND[] = { "", "share_accepted", "share_rejected", 
 static WebEvent  evrBuf[EVR_CAP];
 static uint8_t   evrHead  = 0;   // next write index
 static uint8_t   evrCount = 0;
+#ifdef ARDUINO_ARCH_RP2040
+// FreeRTOS SMP on the RP2040: plain critical sections, no ESP spinlock type
+#define EVR_LOCK()   taskENTER_CRITICAL()
+#define EVR_UNLOCK() taskEXIT_CRITICAL()
+#else
 static portMUX_TYPE evrMux = portMUX_INITIALIZER_UNLOCKED;
+#define EVR_LOCK()   portENTER_CRITICAL(&evrMux)
+#define EVR_UNLOCK() portEXIT_CRITICAL(&evrMux)
+#endif
 
 // Nothing seeds the system clock except wgManager's ensureSystemClock(), and
 // that whole file compiles out without ENABLE_WIREGUARD. So on a stock build
@@ -121,13 +129,13 @@ static void pushWebEvent(uint8_t kind) {
     // render as garbage.
     uint32_t now = webuiClockReady() ? (uint32_t)time(nullptr) : 0;
     float d = (float)best_diff;
-    portENTER_CRITICAL(&evrMux);
+    EVR_LOCK();
     evrBuf[evrHead].t = now;
     evrBuf[evrHead].kind = kind;
     evrBuf[evrHead].diff = d;
     evrHead = (uint8_t)((evrHead + 1) % EVR_CAP);
     if (evrCount < EVR_CAP) evrCount++;
-    portEXIT_CRITICAL(&evrMux);
+    EVR_UNLOCK();
 }
 
 // Rate-limit config POST: one change per 5 seconds
@@ -313,7 +321,9 @@ static void handleApiSystem() {
     snprintf(hn, sizeof(hn), "NerdMiner-%02X%02X", mac[4], mac[5]);
     doc["hostname"] = String(hn);
 
-#if defined(CONFIG_IDF_TARGET_ESP32S3)
+#if defined(ARDUINO_ARCH_RP2040)
+    doc["chip_model"] = "RP2040 (Pico W)";
+#elif defined(CONFIG_IDF_TARGET_ESP32S3)
     doc["chip_model"] = "ESP32-S3";
 #elif defined(CONFIG_IDF_TARGET_ESP32S2)
     doc["chip_model"] = "ESP32-S2";
@@ -946,10 +956,10 @@ static void handleApiEvents() {
     // Snapshot under the lock, then build JSON outside it.
     WebEvent snap[EVR_CAP];
     uint8_t cnt, head;
-    portENTER_CRITICAL(&evrMux);
+    EVR_LOCK();
     cnt = evrCount; head = evrHead;
     memcpy(snap, evrBuf, sizeof(evrBuf));
-    portEXIT_CRITICAL(&evrMux);
+    EVR_UNLOCK();
 
     uint8_t start = (cnt < EVR_CAP) ? 0 : head;
     String out; out.reserve((size_t)cnt * 48 + 8);
@@ -1033,6 +1043,9 @@ static void webui_task(void* pvParameters) {
         if (wifiNow) webuiClockReady();   // seed the clock once NTP is up
         historySample();          // append to the hashrate rings on their cadence
         httpServer.handleClient();
+#ifdef ARDUINO_ARCH_RP2040
+        if (wifiNow) MDNS.update();   // LEAmDNS (Pico W) is polled, not interrupt driven
+#endif
         vTaskDelay(10 / portTICK_PERIOD_MS);
     }
 }

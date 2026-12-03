@@ -6,6 +6,7 @@
 #include "drivers/storage/storage.h"
 #ifdef ENABLE_WIREGUARD
 #include "wgManager.h"
+#include "platform/tls_guard.h"
 #endif
 
 extern TSettings Settings;
@@ -67,6 +68,7 @@ bool alertSendTo(const String& url, const String& service, const String& msg) {
 
     // Client objects must outlive HTTPClient: declare them first so they are
     // destroyed LAST (after ~HTTPClient), even on the began==false path.
+    NM_TLS_GUARD();   // one HTTPS session at a time (Pico W); before the clients
     WiFiClientSecure secure;
     WiFiClient plain;
     HTTPClient http;

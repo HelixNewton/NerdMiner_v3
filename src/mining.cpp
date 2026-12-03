@@ -164,7 +164,26 @@ struct JobResult
   uint8_t hash[32];
 };
 
-static std::mutex s_job_mutex;
+#ifdef ARDUINO_ARCH_RP2040
+// The bare-metal ARM toolchain has no std::mutex (no gthreads); use a FreeRTOS one
+class JobMutex {
+  SemaphoreHandle_t m;
+public:
+  JobMutex() : m(xSemaphoreCreateMutex()) {}   // created once, before any task runs
+  void lock()   { xSemaphoreTake(m, portMAX_DELAY); }
+  void unlock() { xSemaphoreGive(m); }
+};
+struct JobLock {
+  JobMutex& m;
+  explicit JobLock(JobMutex& mx) : m(mx) { m.lock(); }
+  ~JobLock() { m.unlock(); }
+};
+#define JOB_LOCK(mx) JobLock lock(mx)
+#else
+typedef std::mutex JobMutex;
+#define JOB_LOCK(mx) std::lock_guard<std::mutex> lock(mx)
+#endif
+static JobMutex s_job_mutex;
 std::list<std::shared_ptr<JobRequest>> s_job_request_list_sw;
 #ifdef HARDWARE_SHA265
 std::list<std::shared_ptr<JobRequest>> s_job_request_list_hw;
@@ -196,7 +215,7 @@ struct Submition
 static void MiningJobStop(uint32_t &job_pool, std::map<uint32_t, std::shared_ptr<Submition>> & submition_map)
 {
   {
-    std::lock_guard<std::mutex> lock(s_job_mutex);
+    JOB_LOCK(s_job_mutex);
     s_job_result_list.clear();
     s_job_request_list_sw.clear();
     #ifdef HARDWARE_SHA265
@@ -347,7 +366,7 @@ void runStratumWorker(void *name) {
           case MINING_NOTIFY:         if(parse_mining_notify(line, mJob))
                                       {
                                           {
-                                            std::lock_guard<std::mutex> lock(s_job_mutex);
+                                            JOB_LOCK(s_job_mutex);
                                             s_job_request_list_sw.clear();
                                             #ifdef HARDWARE_SHA265
                                             s_job_request_list_hw.clear();
@@ -403,7 +422,7 @@ void runStratumWorker(void *name) {
                                           
 
                                           {
-                                            std::lock_guard<std::mutex> lock(s_job_mutex);
+                                            JOB_LOCK(s_job_mutex);
                                             for (int i = 0; i < 4; ++ i)
                                             {
                                               #if 1
@@ -526,7 +545,7 @@ void runStratumWorker(void *name) {
     
     if (job_pool != 0xFFFFFFFF)
     {
-      std::lock_guard<std::mutex> lock(s_job_mutex);
+      JOB_LOCK(s_job_mutex);
       job_result_list.insert(job_result_list.end(), s_job_result_list.begin(), s_job_result_list.end());
       s_job_result_list.clear();
 
@@ -610,7 +629,7 @@ void minerWorkerSw(void * task_id)
   while (1)
   {
     {
-      std::lock_guard<std::mutex> lock(s_job_mutex);
+      JOB_LOCK(s_job_mutex);
       if (result)
       {
         if (s_job_result_list.size() < 16)
@@ -816,7 +835,7 @@ void minerWorkerHw(void * task_id)
   while (1)
   {
     {
-      std::lock_guard<std::mutex> lock(s_job_mutex);
+      JOB_LOCK(s_job_mutex);
       if (result)
       {
         if (s_job_result_list.size() < 16)
@@ -1057,7 +1076,7 @@ void minerWorkerHw(void * task_id)
   while (1)
   {
     {
-      std::lock_guard<std::mutex> lock(s_job_mutex);
+      JOB_LOCK(s_job_mutex);
       if (result)
       {
         if (s_job_result_list.size() < 16)

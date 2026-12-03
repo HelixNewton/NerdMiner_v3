@@ -53,6 +53,8 @@
 #include "lilygoT_HMI.h"
 #elif defined(SPOTPEAR)
 #include "spotpearKeychain.h"
+#elif defined(PICO_W)
+#include "picoW.h"
 
 #else
 #error "No device defined"

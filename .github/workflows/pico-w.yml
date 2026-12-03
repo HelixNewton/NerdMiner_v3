@@ -1,0 +1,48 @@
+name: Build Pico W
+
+# Builds the Raspberry Pi Pico W firmware on every change to the shared miner
+# code, so ESP32-only edits that break the Pico port show up right away.
+# The .uf2 is attached to the run as an artifact.
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'platformio.ini'
+      - 'post_build_uf2.py'
+      - '.github/workflows/pico-w.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'platformio.ini'
+      - 'post_build_uf2.py'
+      - '.github/workflows/pico-w.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # git describe for the version string
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.platformio/.cache
+            ~/.platformio/packages
+            ~/.platformio/platforms
+          key: ${{ runner.os }}-pio-picow-${{ hashFiles('platformio.ini') }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PlatformIO Core
+        run: pip install --upgrade platformio
+      - name: Build Pico-W
+        run: pio run -e Pico-W
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: NerdMiner-Pico-W-${{ github.sha }}
+          path: firmware/**/Pico-W_firmware.uf2
+          if-no-files-found: error

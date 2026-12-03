@@ -10,6 +10,7 @@
 #include "monitor.h"
 #include "drivers/storage/storage.h"
 #include "drivers/devices/device.h"
+#include "platform/tls_guard.h"
 
 extern uint32_t templates;
 extern uint32_t hashes;
@@ -31,6 +32,17 @@ bool invertColors = false;
 
 WiFiUDP ntpUDP;
 NTPClient timeClient(ntpUDP, "europe.pool.ntp.org", 3600, 60000);
+
+// HTTPS lookups (mempool.space, coingecko, public-pool) don't pin certificates.
+// The ESP32 HTTPClient skips verification when given no CA; arduino-pico's
+// BearSSL client refuses instead, so tell it to skip as well.
+static bool nmHttpBegin(HTTPClient& http, const String& url) {
+  bool ok = http.begin(url);
+#ifdef ARDUINO_ARCH_RP2040
+  if (ok && url.startsWith("https")) http.setInsecure();
+#endif
+  return ok;
+}
 unsigned int bitcoin_price=0;
 String current_block = "793261";
 global_data gData;
@@ -63,10 +75,11 @@ void updateGlobalData(void){
         if (WiFi.status() != WL_CONNECTED) return;
             
         //Make first API call to get global hash and current difficulty
+        NM_TLS_GUARD();   // one HTTPS session at a time (Pico W)
         HTTPClient http;
         http.setTimeout(10000);
         try {
-        http.begin(getGlobalHash);
+        nmHttpBegin(http, getGlobalHash);
         int httpCode = http.GET();
 
         if (httpCode == HTTP_CODE_OK) {
@@ -91,7 +104,7 @@ void updateGlobalData(void){
 
       
         //Make third API call to get fees
-        http.begin(getFees);
+        nmHttpBegin(http, getFees);
         httpCode = http.GET();
 
         if (httpCode == HTTP_CODE_OK) {
@@ -128,10 +141,11 @@ String getBlockHeight(void){
     
         if (WiFi.status() != WL_CONNECTED) return current_block;
             
+        NM_TLS_GUARD();   // one HTTPS session at a time (Pico W)
         HTTPClient http;
         http.setTimeout(10000);
         try {
-        http.begin(getHeightAPI);
+        nmHttpBegin(http, getHeightAPI);
         int httpCode = http.GET();
 
         if (httpCode == HTTP_CODE_OK) {
@@ -164,12 +178,13 @@ String getBTCprice(void){
             return String(price_buffer);
         }
         
+        NM_TLS_GUARD();   // one HTTPS session at a time (Pico W)
         HTTPClient http;
         http.setTimeout(10000);
         bool priceUpdated = false;
 
         try {
-        http.begin(getBTCAPI);
+        nmHttpBegin(http, getBTCAPI);
         int httpCode = http.GET();
 
         if (httpCode == HTTP_CODE_OK) {
@@ -456,6 +471,7 @@ pool_data getPoolData(void){
     if((mPoolUpdate == 0) || (millis() - mPoolUpdate > UPDATE_POOL_min * 60 * 1000)){      
         if (WiFi.status() != WL_CONNECTED) return pData;            
         //Make first API call to get global hash and current difficulty
+        NM_TLS_GUARD();   // one HTTPS session at a time (Pico W)
         HTTPClient http;
         http.setTimeout(10000);        
         try {          
@@ -464,9 +480,9 @@ pool_data getPoolData(void){
           if (btcWallet.indexOf(".")>0) btcWallet = btcWallet.substring(0,btcWallet.indexOf("."));
 #ifdef SCREEN_WORKERS_ENABLE
           Serial.println("Pool API : " + poolAPIUrl+btcWallet);
-          http.begin(poolAPIUrl+btcWallet);
+          nmHttpBegin(http, poolAPIUrl+btcWallet);
 #else
-          http.begin(String(getPublicPool)+btcWallet);
+          nmHttpBegin(http, String(getPublicPool)+btcWallet);
 #endif
           int httpCode = http.GET();
           if (httpCode == HTTP_CODE_OK) {

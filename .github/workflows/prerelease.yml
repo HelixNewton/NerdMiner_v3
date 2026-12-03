@@ -79,5 +79,7 @@ jobs:
           generate_release_notes: true
           prerelease: true
           fail_on_unmatched_files: true
-          files: ${{ github.workspace }}/**/*.bin
+          files: |
+            ${{ github.workspace }}/**/*.bin
+            ${{ github.workspace }}/**/*.uf2
 
