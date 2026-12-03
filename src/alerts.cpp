@@ -6,8 +6,8 @@
 #include "drivers/storage/storage.h"
 #ifdef ENABLE_WIREGUARD
 #include "wgManager.h"
-#include "platform/tls_guard.h"
 #endif
+#include "platform/tls_guard.h"
 
 extern TSettings Settings;
 extern volatile uint32_t valids;          // block solutions found
