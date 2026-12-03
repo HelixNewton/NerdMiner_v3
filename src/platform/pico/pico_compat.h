@@ -24,6 +24,12 @@
 #ifndef DRAM_ATTR
 #define DRAM_ATTR
 #endif
+#ifndef IRAM_DATA_ATTR
+#define IRAM_DATA_ATTR
+#endif
+
+// ESP-IDF logging (esp_log_write) is implicitly available on the ESP32 core
+#include <esp_log.h>
 
 // ── Task creation ──────────────────────────────────────────────────────────
 // ESP-IDF stack sizes are in BYTES; vanilla FreeRTOS counts WORDS (4 bytes).
