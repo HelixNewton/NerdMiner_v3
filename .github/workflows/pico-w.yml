@@ -40,6 +40,10 @@ jobs:
         run: pip install --upgrade platformio
       - name: Build Pico-W
         run: pio run -e Pico-W
+      - name: Memory report (largest RAM users)
+        run: |
+          NM=$(ls ~/.platformio/packages/toolchain-rp2040-earlephilhower/bin/arm-none-eabi-nm)
+          $NM --size-sort -S -C --radix=d .pio/build/Pico-W/firmware.elf | grep -iE ' [bBdD] ' | tail -30
       - name: Upload firmware
         uses: actions/upload-artifact@v4
         with:
