@@ -350,14 +350,14 @@ mining_data getMiningData(unsigned long mElapsed)
   int days = tm / 24;
   sprintf(timeMining, "%01d  %02d:%02d:%02d", days, hours, mins, secs);
 
-  data.completedShares = shares;
-  data.totalMHashes = Mhashes;
-  data.totalKHashes = totalKHashes;
+  data.completedShares = String(shares);
+  data.totalMHashes = String(Mhashes);
+  data.totalKHashes = String(totalKHashes);
   data.currentHashRate = getCurrentHashRate(mElapsed);
-  data.templates = templates;
+  data.templates = String(templates);
   data.bestDiff = best_diff_string;
   data.timeMining = timeMining;
-  data.valids = valids;
+  data.valids = String(valids);
   data.temp = String(temperatureRead(), 0);
   data.currentTime = getTime();
 
@@ -368,8 +368,8 @@ clock_data getClockData(unsigned long mElapsed)
 {
   clock_data data;
 
-  data.completedShares = shares;
-  data.totalKHashes = totalKHashes;
+  data.completedShares = String(shares);
+  data.totalKHashes = String(totalKHashes);
   data.currentHashRate = getCurrentHashRate(mElapsed);
   data.btcPrice = getBTCprice();
   data.blockHeight = getBlockHeight();
@@ -383,7 +383,7 @@ clock_data_t getClockData_t(unsigned long mElapsed)
 {
   clock_data_t data;
 
-  data.valids = valids;
+  data.valids = String(valids);
   data.currentHashRate = getCurrentHashRate(mElapsed);
   getTime(&data.currentHours, &data.currentMinutes, &data.currentSeconds);
 
@@ -396,8 +396,8 @@ coin_data getCoinData(unsigned long mElapsed)
 
   updateGlobalData(); // Update gData vars asking mempool APIs
 
-  data.completedShares = shares;
-  data.totalKHashes = totalKHashes;
+  data.completedShares = String(shares);
+  data.totalKHashes = String(totalKHashes);
   data.currentHashRate = getCurrentHashRate(mElapsed);
   data.btcPrice = getBTCprice();
   data.currentTime = getTime();

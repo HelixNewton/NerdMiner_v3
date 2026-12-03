@@ -11,7 +11,9 @@
 #define POOLINACTIVITY_TIME_ms  60000
 
 //#if defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32C3)
+#ifndef ARDUINO_ARCH_RP2040   // the Pico W has no SHA-256 peripheral: software miners on both cores
 #define HARDWARE_SHA265
+#endif
 //#endif
 
 #define TARGET_BUFFER_SIZE 64
