@@ -760,6 +760,18 @@ static bool looksLikeMergedImage(const uint8_t* s) {
     return off >= 0x8000 && (off % 0x1000) == 0;             // plausible entry offset
 }
 
+#ifdef ARDUINO_ARCH_RP2040
+// Pico W: no web OTA (flash the .uf2 over USB). Record auth and refuse, so
+// handleOtaComplete answers with the "no OTA" error before touching Update.
+static void handleOtaUpload() {
+    HTTPUpload& upload = httpServer.upload();
+    if (upload.status == UPLOAD_FILE_START) {
+        otaAuthorized = authOk();
+        otaNoSlot = true;
+        Serial.println("[OTA] Refused: web updates are not supported on the Pico W");
+    }
+}
+#else
 static void handleOtaUpload() {
     HTTPUpload& upload = httpServer.upload();
 
@@ -828,6 +840,7 @@ static void handleOtaUpload() {
         }
     }
 }
+#endif  // ARDUINO_ARCH_RP2040
 
 // ── POST /api/ota — response handler (called after upload finishes) ────────
 static void handleOtaComplete() {
@@ -854,10 +867,16 @@ static void handleOtaComplete() {
     }
     if (otaNoSlot) {
         otaNoSlot = false;
+#ifdef ARDUINO_ARCH_RP2040
+        httpServer.send(500, "application/json",
+            "{\"success\":false,\"error\":\"Web updates are not supported on the Pico W. Flash the .uf2 file over USB\"}");
+#else
         httpServer.send(500, "application/json",
             "{\"success\":false,\"error\":\"No OTA partition — flash this board over USB with an OTA-capable partition table\"}");
+#endif
         return;
     }
+#ifndef ARDUINO_ARCH_RP2040
     if (Update.hasError() || !Update.isFinished()) {
         String err = Update.hasError() ? String(Update.errorString())
                                        : String("Incomplete upload");
@@ -870,6 +889,7 @@ static void handleOtaComplete() {
         vTaskDelay(1000 / portTICK_PERIOD_MS);
         ESP.restart();
     }
+#endif  // !ARDUINO_ARCH_RP2040
 }
 
 // ── GET /api/pool/test ─────────────────────────────────────────────────────
@@ -985,7 +1005,7 @@ static void webui_task(void* pvParameters) {
 
     // Collect headers needed for auth / content-type
     const char* hdrs[] = { "X-API-Token", "Authorization", "Content-Type" };
-    httpServer.collectHeaders(hdrs, 3);
+    httpServer.collectHeaders(hdrs, (size_t)3);
 
     // Route table
     httpServer.on("/",              HTTP_GET,     handleRoot);
