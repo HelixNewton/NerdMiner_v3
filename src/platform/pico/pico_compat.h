@@ -49,6 +49,8 @@ static inline BaseType_t nm_xTaskCreatePinnedToCore(TaskFunction_t fn, const cha
 #define xTaskCreate nm_xTaskCreate
 #define xTaskCreatePinnedToCore nm_xTaskCreatePinnedToCore
 
+static inline BaseType_t xPortGetCoreID() { return (BaseType_t)get_core_num(); }
+
 #ifndef portTICK_RATE_MS
 #define portTICK_RATE_MS portTICK_PERIOD_MS
 #endif

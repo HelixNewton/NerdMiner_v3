@@ -281,7 +281,9 @@ void runStratumWorker(void *name) {
       // WiFi is disconnected, so reconnect now
       mMonitor.NerdStatus = NM_Connecting;
       MiningJobStop(job_pool, s_submition_map);
-      WiFi.reconnect();
+#ifndef ARDUINO_ARCH_RP2040
+      WiFi.reconnect();   // on the Pico W, wifiManagerProcess() rejoins instead
+#endif
       vTaskDelay(5000 / portTICK_PERIOD_MS);
       continue;
     } 
