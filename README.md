@@ -18,27 +18,27 @@ NerdMiner v3 adds a **built-in web dashboard** served directly from the device �
 
 ### Features
 
-- **Live stats** — hashrate, shares accepted/rejected, best difficulty, uptime, free heap, on-die temperature (S3), templates received, plus a live **System Health** score and activity feed
-- **Fleet view** — monitor *all* your miners from one dashboard: **Scan LAN** auto-discovers every NerdMiner on your subnet via mDNS (or add them by IP/hostname), then see combined hashrate, total shares, per-device status, and firmware version side by side. **Restart all** applies one action to the entire fleet. Firmware is updated per-miner from its own dashboard — see [OTA](#fleet-view)
+- **Live stats** — hashrate, blocks found, 32-bit shares, accepted/rejected rate, best difficulty, uptime, chip temperature (S3), free memory and WiFi signal, plus a **System health** score and activity feed. Problems such as a lost pool, heat or weak WiFi are shown at the top of the page with what to do about them
+- **Fleet view** — monitor *all* your miners from one dashboard: **Scan network** auto-discovers every NerdMiner on your subnet via mDNS (or add them by IP/hostname), then see combined hashrate, total shares, per-device status, and firmware version side by side. **Restart all** applies one action to the entire fleet. Firmware is updated per-miner from its own dashboard — see [OTA](#fleet-view)
 - **Real-time share log & alerts** — accepted/rejected shares and pool disconnects appear live as they happen
-- **Hashrate history chart** — selectable **1H / 6H / 24H / 7D / 30D** ranges backed by an on-device ring buffer (`/api/history`), with current / average / max / min / variance readouts
+- **Hashrate history chart** — selectable **1h / 6h / 24h / 7d / 30d** ranges backed by an on-device ring buffer (`/api/history`), with average / highest / lowest / variation readouts
 - **One-click pool switching** — pick a pool from the toolbar dropdown to retarget the miner instantly (list is served from the firmware's pool registry)
 - **Pool & WiFi status** — connection state, IP address, signal strength
 - **Config panel** — update wallet address, pool URL/port, and timezone directly from the browser
-- **OTA firmware update** — drag-and-drop `.bin` upload with progress bar; no USB cable needed
-- **Restart / Factory Reset** — one-click buttons with confirmation dialogs
+- **OTA firmware update** — `.bin` upload with progress bar; no USB cable needed
+- **Restart / Factory Reset** — under **Quick actions** and **This miner**, each asks once before it acts
 - **Dashboard password** — set it in **Settings → Dashboard password** or in the `NerdMinerAP` setup portal. It is then needed to change settings, restart, reset or update the miner; statistics stay visible. See [Dashboard password](#dashboard-password)
 - **Backup pool** — a second pool that takes over when the main one stops answering. The miner checks for the main pool again every 10 minutes and goes back to it
 - **WireGuard VPN** *(opt-in build)* — a full-tunnel WireGuard client so a miner behind NAT is reachable at its tunnel IP and its pool traffic is encrypted end-to-end. Supports preshared keys, reports the real handshake state, and falls back to direct routing if the tunnel never comes up. Configure the tunnel IP, server endpoint, and keys in Settings; a VPN badge shows tunnel state. See [WireGuard VPN](#wireguard-vpn) below
-- **Webhook alerts** — the miner posts to a **Discord**, **ntfy**, or generic JSON webhook when it finds a block, its pool or VPN drops, or it comes online. Configure it in Settings with a **Send test** button; works with no browser open (the device sends directly)
+- **Webhook alerts** — the miner posts to a **Discord**, **ntfy**, or generic JSON webhook when it finds a block, its pool or VPN drops, or it comes online. Configure it in Settings with a **Send test message** button; works with no browser open (the device sends directly)
 - **Themes** — switch the dashboard skin in Settings: **Aurora** (the default cyan/violet), **Classic** (dark + gold), **Cyber Matrix** (phosphor-green terminal), **Synthwave**, or **Nord**. Applies instantly and is remembered per-browser
 - **Mobile-friendly** — responsive dark UI, works on any browser
 
-The **Fleet** view aggregates every miner on your network in one place — add them manually or hit **Scan LAN** to auto-discover them:
+The **Fleet** view aggregates every miner on your network in one place — add them manually or hit **Scan network** to auto-discover them:
 
 ![Fleet view](images/fleet_preview.png)
 
-Five built-in **themes** re-skin the whole dashboard instantly (here: **Cyber Matrix** and **Synthwave**):
+Five built-in **themes** re-skin the whole dashboard instantly (here: **Cyber Matrix**, **Synthwave** and **Nord**):
 
 ![Dashboard themes](images/themes_preview.png)
 
@@ -95,7 +95,7 @@ Firmware built with `WEBUI_AUTH_TOKEN` still accepts that token as well.
 > | `NerdminerV2-S3-AMOLED` | 16 MB | `default_16MB.csv` | 6400 KB |
 > | `NerdminerV2-T-HMI` | 16 MB | `default_16MB.csv` | 6400 KB |
 >
-> **Update one miner at a time**, from its own dashboard: **Settings → Firmware update (OTA)**. There is deliberately no fleet-wide "update all" button. One `.bin` only ever fits one board, and `ESP.getChipModel()` cannot tell an S3 DevKit from an S3 AMOLED — both report `ESP32-S3` — so a wrong-board image would flash cleanly, pass verification, and then boot into the wrong display and pin drivers. `/api/status` reports the PlatformIO environment name as `"board"`, and the OTA dialog names the board the image must be built for.
+> **Update one miner at a time**, from its own dashboard: **This miner → Update firmware**. There is deliberately no fleet-wide "update all" button. One `.bin` only ever fits one board, and `ESP.getChipModel()` cannot tell an S3 DevKit from an S3 AMOLED — both report `ESP32-S3` — so a wrong-board image would flash cleanly, pass verification, and then boot into the wrong display and pin drivers. `/api/status` reports the PlatformIO environment name as `"board"`, and the OTA dialog names the board the image must be built for.
 >
 > **Upload the bare app image** — `bin/prebuilt/<env>/firmware.bin` (or `.pio/build/<env>/firmware.bin`), *not* the merged `*_factory.bin`. A factory image contains the bootloader and partition table and would be written into the app slot; the dashboard rejects the filename and the device refuses it outright (it sniffs for a partition-table header at offset `0x8000`).
 >
