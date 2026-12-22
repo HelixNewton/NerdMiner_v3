@@ -222,6 +222,15 @@ If you want you can compile the entire project using Arduino, PlatformIO or Expr
 1. Load the firmware with the binary from one of the sub-folders of `bin` corresponding to your board.
 1. Plug your board and select each file from the sub-folder (`.bin` files).
 
+#### Release downloads
+
+Published versions are on the [Releases page](https://github.com/HelixNewton/NerdMiner_v3/releases). Pick the file that starts with your board's name:
+
+- `<board>_factory.bin` is for a first install over USB. Flash this one file at address `0x0`. It erases the saved WiFi login.
+- `<board>_firmware.bin` is for updating from the web dashboard, on boards that support it.
+
+> **Maintainers:** raise `CURRENT_VERSION` in `src/version.h`, then run **Actions → Release firmware → Run workflow**. It builds every board and creates a draft release, which goes public only when you publish it.
+
 ### Update firmware
 
 Update NerdMiner firmware following same flashing steps but only using the file 0x10000_firmware.bin.

@@ -1,71 +1,89 @@
-name: Nerdminer Release
+name: Release firmware
+
+# Started by hand: Actions > Release firmware > Run workflow.
+# Builds every board, then creates a DRAFT release named after CURRENT_VERSION
+# in src/version.h. Nothing is public until the draft is published.
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+    inputs:
+      prerelease:
+        description: Mark as a pre-release (test version)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
 
 jobs:
-  build:
+  version:
+    name: Check version
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version_step.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/pip
-            ~/.platformio/.cache
-          key: ${{ runner.os }}-pio
-      - uses: actions/setup-python@v4
-        with:
-          python-version: '3.9'
-      - name: Install PlatformIO Core
-        run: pip install --upgrade platformio
-      - name: Build PlatformIO Project
-        run: pio run
-      - name: Archive firmware files
-        uses: actions/upload-artifact@v4
-        with:
-          name: firmware-files-${{ github.sha }}
-          path: firmware/
-          if-no-files-found: error
-      - name: Get version
-        id: version_step
-        run: echo "version=`cat src/version.h | grep CURRENT_VERSION | awk -F\\" '{print $2}'`" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v7
+      - id: version
+        env:
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if [[ "$PRERELEASE" != true && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Full releases must be run from main."
+            exit 1
+          fi
+          version=$(sed -n 's/^#define CURRENT_VERSION "\(.*\)"$/\1/p' src/version.h)
+          if [[ ! "$version" =~ ^V[0-9][0-9A-Za-z.-]*$ ]]; then
+            echo "::error file=src/version.h::Cannot read CURRENT_VERSION (got '$version')."
+            exit 1
+          fi
+          kind=release
+          if [[ "$PRERELEASE" == true ]]; then kind=prerelease; fi
+          tag="nerdminer-$kind-$version"
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]]; then
+            echo "::error file=src/version.h::$tag is already published. Raise CURRENT_VERSION first."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-  release:
-    needs: build
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+
+  draft:
+    name: Create draft release
+    needs: [version, build]
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-      discussions: write
-      issues: write
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
     steps:
-      - uses: trstringer/manual-approval@v1
-        timeout-minutes: 120
+      - uses: actions/download-artifact@v8
         with:
-          secret: ${{ github.TOKEN }}
-          approvers: BitMaker-hub
-          minimum-approvals: 1
-          issue-title: "Releasing Nerdminer version ${{ needs.build.outputs.version }}"
-          issue-body: "Please approve or deny the release of ${{ needs.build.outputs.version }}."
-          exclude-workflow-initiator-as-approver: false
-      - name: Download firmware files
-        uses: actions/download-artifact@v4
+          pattern: firmware-*
+          path: artifacts
+      - name: Collect images and checksums
+        run: |
+          mkdir release
+          find artifacts -name '*.bin' -exec mv -n -t release {} +
+          cd release
+          sha256sum -- *.bin > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
-          path: ${{ github.workspace }}/
-          name: firmware-files-${{ github.sha }}
-      - name: Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: nerdminer-release-${{ needs.build.outputs.version }}
-          tag_name: nerdminer-release-${{ needs.build.outputs.version }}
+          draft: true
+          prerelease: ${{ inputs.prerelease }}
+          name: ${{ needs.version.outputs.tag }}
+          tag_name: ${{ needs.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
-          make_latest: true
-          fail_on_unmatched_files: true
-          files: ${{ github.workspace }}/**/*.bin
+          body: |
+            Download the file that starts with your board's name:
 
+            - `<board>_factory.bin`: first install over USB, flashed at address `0x0`. This erases the saved WiFi login.
+            - `<board>_firmware.bin`: update from the web dashboard, on boards that support it.
+          fail_on_unmatched_files: true
+          files: |
+            release/*.bin
+            release/SHA256SUMS.txt
