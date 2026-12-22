@@ -293,6 +293,8 @@ void runStratumWorker(void *name) {
   uint32_t job_pool = 0xFFFFFFFF;
   uint32_t last_job_time = millis();
 
+  bool got_job = false; //since the last subscription
+
   poolFailover.setBackupAvailable(backupPoolConfigured());
 
   // Close the connection and forget everything tied to that pool.
@@ -328,6 +330,14 @@ void runStratumWorker(void *name) {
       continue;
     } 
 
+    if (isMinerSuscribed && !got_job && !client.connected())
+    {
+      //The pool accepted us but hung up without giving any work
+      dropPool();
+      poolFailed();
+      continue;
+    }
+
     if(!checkPoolConnection()){
       //If server is not reachable, wait before retrying (random 1-60 secs
       //unless a backup pool is worth trying first)
@@ -358,6 +368,7 @@ void runStratumWorker(void *name) {
       tx_suggest_difficulty(client, currentPoolDifficulty);
 
       isMinerSuscribed=true;
+      got_job = false;
       mMonitor.NerdStatus = NM_hashing;
       uint32_t time_now = millis();
       mLastTXtoPool = time_now;
@@ -428,6 +439,7 @@ void runStratumWorker(void *name) {
                                           }
                                           //Increse templates readed
                                           templates++;
+                                          got_job = true;
                                           poolFailover.onJob();
                                           reportPoolInUse();
                                           job_pool++;
