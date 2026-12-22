@@ -437,12 +437,12 @@ const PoolDefinition* findPoolDefinition(const String& host, int port) {
 
 String getPoolAPIUrl(void) {
     // Local public-pool instance (Umbrel / Start9) exposes its API on port 2019
-    if (Settings.PoolPort == 2018) {
-        poolAPIUrl = "http://" + Settings.PoolAddress + ":2019/api/client/";
+    if (activePoolPort() == 2018) {
+        poolAPIUrl = "http://" + activePoolAddress() + ":2019/api/client/";
         return poolAPIUrl;
     }
 
-    const PoolDefinition* def = findPoolDefinition(Settings.PoolAddress, Settings.PoolPort);
+    const PoolDefinition* def = findPoolDefinition(activePoolAddress(), activePoolPort());
     if (def && def->apiFormat != POOL_API_NONE && def->apiUrl[0] != '\0') {
         poolAPIUrl = String(def->apiUrl);
     } else {
@@ -463,6 +463,7 @@ pool_data getPoolData(void){
           // Serial.println(btcWallet);
           if (btcWallet.indexOf(".")>0) btcWallet = btcWallet.substring(0,btcWallet.indexOf("."));
 #ifdef SCREEN_WORKERS_ENABLE
+          getPoolAPIUrl();   // the active pool can change while running
           Serial.println("Pool API : " + poolAPIUrl+btcWallet);
           http.begin(poolAPIUrl+btcWallet);
 #else

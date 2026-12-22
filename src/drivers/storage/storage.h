@@ -31,6 +31,9 @@
 // Webhook alerts (block found / pool / VPN / online) — off until a URL is set
 #define DEFAULT_ALERT_URL	""
 #define DEFAULT_ALERT_SVC	"discord"
+// Second pool, used while the main one is down — off until an address is set
+#define DEFAULT_BACKUP_POOLURL	""
+#define DEFAULT_BACKUP_POOLPORT	3333
 
 // JSON config files
 #define JSON_CONFIG_FILE	"/config.json"
@@ -56,6 +59,9 @@
 #define JSON_KEY_WG_PSK		"wgPresharedKey"
 #define JSON_KEY_ALERT_URL	"alertUrl"
 #define JSON_KEY_ALERT_SVC	"alertService"
+#define JSON_KEY_BACKUPURL	"BackupPoolUrl"
+#define JSON_KEY_BACKUPPORT	"BackupPoolPort"
+#define JSON_KEY_WEBPASS	"webPassHash"
 
 // JSON config file SPIFFS (different for backward compatibility with existing devices)
 #define JSON_SPIFFS_KEY_POOLURL		"poolString"
@@ -91,6 +97,11 @@ struct TSettings
 	// Webhook alerts
 	String alertUrl{ DEFAULT_ALERT_URL };
 	String alertService{ DEFAULT_ALERT_SVC };
+	// Backup pool (same wallet and pool password as the main one)
+	String BackupPoolAddress{ DEFAULT_BACKUP_POOLURL };
+	int BackupPoolPort{ DEFAULT_BACKUP_POOLPORT };
+	// Dashboard password as "salt:sha256" (webSecurity.h); empty = not set
+	String webPassHash;
 };
 
 #endif // _STORAGE_H_

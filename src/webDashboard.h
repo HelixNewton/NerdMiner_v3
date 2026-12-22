@@ -600,6 +600,8 @@ code{font-family:ui-monospace,monospace;font-size:11px;background:var(--bd);padd
     <div class="tb-r">
       <span class="badge b-ok" id="connBadge"><span class="bdot"></span><span id="connTxt">Connecting</span></span>
       <span class="badge b-vpn" id="vpnBadge" title="WireGuard VPN tunnel" style="display:none"><svg class="i sm" viewBox="0 0 24 24"><use href="#i-shield"/></svg>VPN</span>
+      <span class="badge b-warn" id="backupBadge" title="The main pool is down, mining on the backup pool" style="display:none">Backup pool</span>
+      <button class="btn" id="btnLogin" data-act="login" style="display:none">Log in</button>
       <span class="badge b-ver" id="verBadge">v—</span>
       <select class="fi" id="poolSel" style="height:30px;width:auto;max-width:170px;font-size:11.5px" title="Switch this miner to another pool">
         <option value="">— Switch pool —</option>
@@ -622,6 +624,12 @@ code{font-family:ui-monospace,monospace;font-size:11px;background:var(--bd);padd
     </div>
   </header>
   <main class="ct">
+    <div class="card" id="pwBanner" role="status" style="display:none;margin-bottom:16px;padding:12px 16px">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <span style="flex:1;min-width:220px">No dashboard password is set. Anyone on your network can change this miner's wallet and settings.</span>
+        <button class="btn btn-p" data-act="cfgPw">Set a password</button>
+      </div>
+    </div>
     <div class="ph1">
       <h1 id="pgT">Overview</h1>
       <span class="sub" id="pgS">Real-time overview of your mining operation</span>
@@ -764,7 +772,7 @@ code{font-family:ui-monospace,monospace;font-size:11px;background:var(--bd);padd
           <button class="ab" data-act="test"><span class="ic"><svg class="i sm" viewBox="0 0 24 24"><use href="#i-plug"/></svg></span><span>Test pool<span class="sub">Check reachability</span></span></button>
           <button class="ab" data-act="backup"><span class="ic"><svg class="i sm" viewBox="0 0 24 24"><use href="#i-db"/></svg></span><span>Backup config<span class="sub">Download JSON</span></span></button>
           <button class="ab" data-act="restart"><span class="ic"><svg class="i sm" viewBox="0 0 24 24"><use href="#i-refresh"/></svg></span><span>Restart miner<span class="sub">Reboot now</span></span></button>
-          <button class="ab danger" data-act="reset"><span class="ic"><svg class="i sm" viewBox="0 0 24 24"><use href="#i-trash"/></svg></span><span>Factory reset<span class="sub">Erases all settings</span></span></button>
+          <button class="ab danger" data-act="reset"><span class="ic"><svg class="i sm" viewBox="0 0 24 24"><use href="#i-trash"/></svg></span><span>Factory reset<span class="sub">Erases all settings and WiFi</span></span></button>
           <a class="coffee" href="https://buymeacoffee.com/sx8yfh9zrbs" target="_blank" rel="noopener"><svg class="i sm" viewBox="0 0 24 24"><use href="#i-coffee"/></svg>Buy me a coffee</a>
         </div>
       </article>
@@ -905,6 +913,11 @@ code{font-family:ui-monospace,monospace;font-size:11px;background:var(--bd);padd
       </div>
       <div class="fg"><label class="fl" for="cPass">Pool password</label><input class="fi" id="cPass" type="text" placeholder="x"></div>
       <div class="fr2">
+        <div class="fg"><label class="fl" for="cBUrl">Backup pool URL (optional)</label><input class="fi" id="cBUrl" type="text" maxlength="80" placeholder="pool.nerdminers.org"></div>
+        <div class="fg"><label class="fl" for="cBPort">Backup pool port</label><input class="fi" id="cBPort" type="number" min="1" max="65535" placeholder="3333"></div>
+      </div>
+      <div class="hint" style="margin-bottom:11px">Used with the same wallet and pool password while the main pool is down. The miner returns to the main pool once it answers again.</div>
+      <div class="fr2">
         <div class="fg"><label class="fl" for="cTz">Timezone (UTC offset)</label><input class="fi" id="cTz" type="number" min="-12" max="14" placeholder="0"></div>
         <div class="fg"><label class="fl" for="cThemeSel">Theme — saved in this browser</label>
           <select class="fi" id="cThemeSel">
@@ -917,7 +930,17 @@ code{font-family:ui-monospace,monospace;font-size:11px;background:var(--bd);padd
         </div>
       </div>
       <div class="fc"><input type="checkbox" id="cSave"><label for="cSave">Save mining stats to flash (NVS)</label></div>
-      <div class="fg"><label class="fl" for="cToken">API token — only for firmware built with <code>WEBUI_AUTH_TOKEN</code>; saved in this browser, never in the miner's config</label><input class="fi" id="cToken" type="password" placeholder="leave empty if unused"></div>
+
+      <div class="sec">
+        <div class="sec-t"><svg class="i sm" viewBox="0 0 24 24"><use href="#i-shield"/></svg>Dashboard password</div>
+        <div class="fg"><label class="fl" for="cPw">New password <span id="cPwState" style="color:var(--mt)"></span></label><input class="fi" id="cPw" type="password" minlength="8" maxlength="64" autocomplete="new-password" placeholder="8 to 64 characters"></div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap">
+          <button class="btn" type="button" data-act="pwSet">Set password</button>
+          <button class="btn" type="button" id="btnPwDel" data-act="pwRemove" style="display:none">Remove password</button>
+          <button class="btn" type="button" id="btnLogout" data-act="logout" style="display:none">Log out this browser</button>
+        </div>
+        <div class="hint" style="margin-top:9px">Needed to change settings, restart, reset or update this miner. Statistics stay visible without it. Applies right away. Use the same password on every miner to restart them together from Fleet. If you forget it, reset the miner with its button or erase it over USB.</div>
+      </div>
 
       <div id="wgSection" class="sec" style="display:none">
         <div class="fc"><input type="checkbox" id="cWgEn"><label for="cWgEn"><strong>WireGuard VPN</strong> — full-tunnel (pool traffic + remote dashboard access)</label></div>
@@ -951,6 +974,24 @@ code{font-family:ui-monospace,monospace;font-size:11px;background:var(--bd);padd
       <button class="btn btn-p" data-act="save">Save &amp; restart</button>
     </div>
   </div>
+</div>
+
+<!-- ── Login modal ───────────────────────────────────────────────────────── -->
+<div class="mo" id="moLogin" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <form class="md" id="loginForm" style="max-width:420px">
+    <div class="md-h">
+      <div class="md-t" id="loginTitle"><svg class="i" viewBox="0 0 24 24"><use href="#i-shield"/></svg>Log in to this miner</div>
+      <button class="md-x" type="button" data-close="moLogin" aria-label="Close">&#x2715;</button>
+    </div>
+    <div class="md-b">
+      <div class="fg"><label class="fl" for="lPw">Dashboard password</label><input class="fi" id="lPw" type="password" autocomplete="current-password" required></div>
+      <div class="hint" id="lMsg" role="alert">Remembered in this browser until you log out.</div>
+    </div>
+    <div class="md-f">
+      <button class="btn" type="button" data-close="moLogin">Cancel</button>
+      <button class="btn btn-p" type="submit" id="lBtn">Log in</button>
+    </div>
+  </form>
 </div>
 
 <!-- ── OTA modal ─────────────────────────────────────────────────────────── -->
@@ -1088,22 +1129,73 @@ function animNum(id,to,fmt){
 // ── Auth + fetch ────────────────────────────────────────────────────────────
 var apiToken='';
 try{apiToken=localStorage.getItem('nm_token')||'';}catch(e){}
-var tokenPrompted=false;
+// Filled from /api/status: is a password needed, and does ours work?
+var auth={required:false,ok:true};
 function authHdrs(h){h=h||{};if(apiToken)h['X-API-Token']=apiToken;return h;}
 function setToken(t){
   t=(t||'').trim();
   if(t===apiToken)return;
   apiToken=t;
   try{t?localStorage.setItem('nm_token',t):localStorage.removeItem('nm_token');}catch(e){}
-  toast(t?'API token saved in this browser':'API token cleared','ok');
 }
 function on401(){
-  if(tokenPrompted)return;
-  tokenPrompted=true;
-  var t=window.prompt('This miner requires an API token (WEBUI_AUTH_TOKEN build).\nEnter it once — it is stored only in this browser:');
-  if(t&&t.trim()){setToken(t);location.reload();}
-  else toast('API token required — set it in Settings','err');
+  // Stop sending a password that no longer works: the miner slows down
+  // repeated wrong guesses, which would also block the next login.
+  apiToken='';
+  openLogin();
 }
+function openLogin(){
+  var m=el('moLogin');
+  if(m.classList.contains('show'))return;
+  closeM('moCfg');closeM('moOta');
+  el('lPw').value='';set('lMsg','Remembered in this browser until you log out.');
+  m.classList.add('show');el('lPw').focus();
+}
+function login(e){
+  e.preventDefault();
+  var pw=el('lPw').value.trim(),btn=el('lBtn');
+  if(!pw)return;
+  btn.disabled=true;
+  fetch('/api/config',{headers:{'X-API-Token':pw}}).then(function(r){
+    if(r.ok){setToken(pw);location.reload();return;}
+    set('lMsg',r.status===401?'Wrong password. Try again.':
+      r.status===429?'Too many wrong tries. Wait a few seconds, then try again.':'Login failed (HTTP '+r.status+').');
+  }).catch(function(){set('lMsg','The miner did not answer. Try again.');})
+    .then(function(){btn.disabled=false;});
+}
+function applyAuth(d){
+  auth={required:!!d.auth_required,ok:d.authed!==false};
+  if(auth.required&&!auth.ok)apiToken='';
+  el('btnLogin').style.display=auth.required&&!auth.ok?'':'none';
+  el('pwBanner').style.display=d.auth_required===false?'':'none';
+}
+// True (and asks for the password) when this browser may only look.
+function locked(){
+  if(auth.required&&!auth.ok){openLogin();return true;}
+  return false;
+}
+async function postPassword(pw){
+  var r=await api('/api/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});
+  var d=await r.json();
+  if(!d.success)throw new Error(d.error||('HTTP '+r.status));
+}
+function showPwState(isSet){
+  set('cPwState',isSet?'(one is set)':'(none set)');
+  el('btnPwDel').style.display=isSet?'':'none';
+  el('btnLogout').style.display=apiToken?'':'none';
+}
+async function pwSet(){
+  var pw=el('cPw').value;
+  if(!/^[\x21-\x7e]([\x20-\x7e]{6,62})[\x21-\x7e]$/.test(pw)){toast('Use 8 to 64 plain letters, digits or symbols','err');return;}
+  try{await postPassword(pw);setToken(pw);el('cPw').value='';toast('Password set','ok');showPwState(true);fetchStatus();}
+  catch(e){toast('Password not changed: '+e.message,'err');}
+}
+async function pwRemove(){
+  if(!confirm('Remove the password? Anyone on your network will be able to change this miner.'))return;
+  try{await postPassword('');setToken('');toast('Password removed','warn');showPwState(false);fetchStatus();}
+  catch(e){toast('Password not removed: '+e.message,'err');}
+}
+function logout(){setToken('');location.reload();}
 function api(url,opts){
   opts=opts||{};opts.headers=authHdrs(opts.headers);
   return fetch(url,opts).then(function(r){if(r.status===401)on401();return r;});
@@ -1111,11 +1203,14 @@ function api(url,opts){
 function fetchT(url,ms,opts){
   var ctrl=('AbortController' in window)?new AbortController():null;
   var o=opts||{};
-  o.headers=authHdrs(o.headers);
+  // The password goes to this miner, and to others only when a request says so:
+  // a LAN scan must not hand it to every device on the network.
+  var own=url.charAt(0)==='/';
+  if(own||o.sendAuth)o.headers=authHdrs(o.headers);
   if(ctrl)o.signal=ctrl.signal;
   var tmr=ctrl?setTimeout(function(){ctrl.abort();},ms):null;
   var done=function(){if(tmr)clearTimeout(tmr);};
-  return fetch(url,o).then(function(r){done();if(r.status===401)on401();return r;},function(e){done();throw e;});
+  return fetch(url,o).then(function(r){done();if(r.status===401&&own&&!o.quiet)on401();return r;},function(e){done();throw e;});
 }
 
 // ── Theme ───────────────────────────────────────────────────────────────────
@@ -1416,6 +1511,8 @@ var EV={
   share_accepted:{i:'i-check',c:'var(--grn)',t:'Share accepted'},
   share_rejected:{i:'i-x',c:'var(--red)',t:'Share rejected'},
   pool_disconnect:{i:'i-warn',c:'var(--gold)',t:'Pool disconnected'},
+  pool_backup:{i:'i-warn',c:'var(--gold)',t:'Switched to the backup pool'},
+  pool_main:{i:'i-plug',c:'var(--grn)',t:'Back on the main pool'},
   pool_connected:{i:'i-plug',c:'var(--grn)',t:'Pool connected'},
   block:{i:'i-block',c:'var(--gold)',t:'Block found'},
   info:{i:'i-act',c:'var(--acc)',t:'Event'}
@@ -1581,6 +1678,8 @@ function rssiQual(r){
 
 // ── Apply status ────────────────────────────────────────────────────────────
 function applyStatus(d){
+  applyAuth(d);
+  el('backupBadge').style.display=d.pool_backup?'':'none';
   var khs=d.hashrate_khs||0;
   // sparks.hash / sparks.temp back the KPI trend deltas (▲/▼ %); no drawn sparkline.
   push(hrBuf,khs,MAX_HR);push(sparks.hash,khs);
@@ -1678,7 +1777,7 @@ function applyStatus(d){
   if(d.ip&&d.ip!=='0.0.0.0'&&!selfAdded){
     selfAdded=true;
     if(!fleetLoaded)fleetPendingSelf=d.ip;
-    else if(fleet.indexOf(d.ip)<0){fleet.push(d.ip);fleetCache();fleetMutate([d.ip],[]);}
+    else if(fleet.indexOf(d.ip)<0){fleet.push(d.ip);fleetCache();if(auth.ok)fleetMutate([d.ip],[]);}
   }
   lastTs=new Date();updateFooter();
 }
@@ -1766,11 +1865,11 @@ function fleetLoad(){
   local=local.filter(fleetValid).slice(0,FLEET_MAX);
   fleet=local.slice();
   if(fleet.length)renderFleet();
-  fetchT('/api/fleet',4000)
+  fetchT('/api/fleet',4000,{quiet:true})
     .then(function(r){if(!r.ok)throw 0;return r.json();})
     .then(function(arr){
       if(Array.isArray(arr)){fleet=arr;fleetCache();}
-      else if(arr===null&&local.length)return fleetMutate(local,[]);
+      else if(arr===null&&local.length&&auth.ok)return fleetMutate(local,[]);
     })
     .catch(function(){})
     .then(fleetSyncDone,fleetSyncDone);
@@ -1778,7 +1877,7 @@ function fleetLoad(){
 function fleetSyncDone(){
   fleetLoaded=true;
   if(fleetPendingSelf&&fleet.indexOf(fleetPendingSelf)<0){
-    fleet.push(fleetPendingSelf);fleetCache();fleetMutate([fleetPendingSelf],[]);
+    fleet.push(fleetPendingSelf);fleetCache();if(auth.ok)fleetMutate([fleetPendingSelf],[]);
   }
   fleetPendingSelf=null;
   renderFleet();
@@ -1823,11 +1922,13 @@ function renderFleet(){
   drawDonut(poolSlices());
 }
 function fleetRemove(host){
+  if(locked())return;
   delete fleetData[host];
   fleet=fleet.filter(function(h){return h!==host;});
   fleetCache();renderFleet();fleetMutate([],[host]);
 }
 function fleetAdd(host){
+  if(locked())return;
   host=(host||'').trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
   if(!host){toast('Enter an IP or hostname','err');return;}
   if(!fleetValid(host)){toast('Invalid IP or hostname','err');return;}
@@ -1863,7 +1964,7 @@ function scanProbe(ip){
     .catch(function(){return null;});
 }
 async function fleetScan(){
-  if(scanning||otaBusy)return;
+  if(scanning||otaBusy||locked())return;
   scanning=true;
   var btn=el('fleetScanBtn');if(btn){btn.disabled=true;btn.textContent='Scanning…';}
   var found=0,newHosts=[];
@@ -1915,7 +2016,7 @@ function isSelfHost(h){
   return !!hn&&(h===hn||h===hn+'.local'||h===hn+'.local:80');
 }
 async function fleetRestartAll(){
-  if(otaBusy||scanning)return;
+  if(otaBusy||scanning||locked())return;
   if(!fleet.length){toast('No miners in fleet','warn');return;}
   if(!confirm('Restart ALL '+fleet.length+' miner'+(fleet.length===1?'':'s')+' in the fleet?'))return;
   var btn=el('fleetRestartBtn');if(btn)btn.disabled=true;
@@ -1923,7 +2024,7 @@ async function fleetRestartAll(){
   var others=fleet.filter(function(h){return !isSelfHost(h);});
   var ok=0,fail=0;
   await Promise.all(others.map(function(h){
-    return fetchT('http://'+h+'/api/restart',4000,{method:'POST'})
+    return fetchT('http://'+h+'/api/restart',4000,{method:'POST',sendAuth:true})
       .then(function(r){if(r.ok)ok++;else fail++;}).catch(function(){fail++;});
   }));
   var msg='Restarted '+ok+' of '+others.length+' peer'+(others.length===1?'':'s')+(fail?(' ('+fail+' failed)'):'');
@@ -1993,13 +2094,16 @@ async function loadPools(){
 }
 async function switchPool(v){
   if(!v)return;
+  if(locked()){el('poolSel').value=activePool||'';return;}
   var i=v.lastIndexOf(':'),host=v.slice(0,i),port=parseInt(v.slice(i+1))||3333;
   if(!confirm('Switch this miner to '+host+':'+port+'?\n\nThe new pool is saved and the device restarts.')){
     el('poolSel').value=activePool||'';return;
   }
   toast('Switching to '+host+'…','warn');
   try{
-    var cfgR=await api('/api/config');var cfg=cfgR.ok?await cfgR.json():{};
+    var cfgR=await api('/api/config');
+    if(!cfgR.ok)throw new Error('settings could not be read (HTTP '+cfgR.status+')');
+    var cfg=await cfgR.json();
     var wallet=((cfg.wallet||lastWallet||'')+'').trim();
     if(!wallet){toast('No wallet set — open Settings first','err');el('poolSel').value=activePool||'';return;}
     var body={wallet:wallet,pool_url:host,pool_port:port,pool_pass:cfg.pool_pass||'x',
@@ -2011,14 +2115,15 @@ async function switchPool(v){
   }catch(e){toast('Switch error: '+e.message,'err');el('poolSel').value=activePool||'';}
 }
 async function loadCfg(){
-  el('cToken').value=apiToken;
   el('cThemeSel').value=currentTheme();
   try{
-    var r=await api('/api/config');if(!r.ok)return;
+    var r=await fetchT('/api/config',6000,{quiet:true});if(!r.ok)return;
     var d=await r.json();
     el('cWallet').value=d.wallet||'';el('cUrl').value=d.pool_url||'';
     el('cPort').value=d.pool_port||'';el('cPass').value=d.pool_pass||'';
     el('cTz').value=d.timezone||0;el('cSave').checked=!!d.save_stats;
+    el('cBUrl').value=d.backup_pool_url||'';el('cBPort').value=d.backup_pool_port||'';
+    showPwState(d.has_password);
     tz=d.timezone||0;saveStats=!!d.save_stats;
     el('cAlUrl').value=d.alert_url||'';
     if(d.alert_service)el('cAlSvc').value=d.alert_service;
@@ -2039,6 +2144,7 @@ async function saveCfg(){
   var body={wallet:el('cWallet').value.trim(),pool_url:el('cUrl').value.trim(),
     pool_port:parseInt(el('cPort').value)||21496,pool_pass:el('cPass').value.trim(),
     timezone:parseInt(el('cTz').value)||0,save_stats:el('cSave').checked,
+    backup_pool_url:el('cBUrl').value.trim(),backup_pool_port:parseInt(el('cBPort').value)||3333,
     alert_url:el('cAlUrl').value.trim(),alert_service:el('cAlSvc').value};
   if(!body.wallet){toast('Wallet address required','err');return;}
   if(!body.pool_url){toast('Pool URL required','err');return;}
@@ -2078,23 +2184,27 @@ async function alertTest(){
   }catch(e){toast('Test failed: '+e.message,'err');}
 }
 async function testPool(){
+  if(locked())return;
   toast('Testing connection…','ok');
   try{var r=await api('/api/pool/test');var d=await r.json();
     toast(d.success?'Pool reachable':'Pool unreachable: '+d.message,d.success?'ok':'err');}
   catch(e){toast('Test failed: '+e.message,'err');}
 }
 async function restartDevice(){
+  if(locked())return;
   if(!confirm('Restart the miner now?'))return;
   try{await api('/api/restart',{method:'POST'});toast('Restarting…','warn');}catch(e){toast('Restart sent','warn');}
 }
 async function factoryReset(){
-  if(!confirm('Factory reset will erase ALL settings. Are you sure?'))return;
+  if(locked())return;
+  if(!confirm('Factory reset erases ALL settings, including the WiFi network and password. You will have to set the miner up again. Are you sure?'))return;
   if(!confirm('This cannot be undone. Confirm?'))return;
   try{await api('/api/reset',{method:'POST'});toast('Factory reset — restarting…','warn');}catch(e){toast('Reset sent','warn');}
 }
 // Config backup: fetch /api/config and save it. Secrets are already write-only
 // server-side (only wg_has_* booleans come back), so nothing sensitive lands on disk.
 async function backupCfg(){
+  if(locked())return;
   try{
     var r=await api('/api/config');
     if(!r.ok)throw new Error('HTTP '+r.status);
@@ -2108,15 +2218,17 @@ async function backupCfg(){
     pushLog('Config backed up to '+name,'ok');
   }catch(e){toast('Backup failed: '+e.message,'err');}
 }
-function openCfg(){loadCfg();set('cMsg','');el('moCfg').classList.add('show');}
+function openCfg(){if(locked())return;loadCfg();set('cMsg','');el('moCfg').classList.add('show');}
 function openOta(){
+  if(locked())return;
   if(lastStatus&&lastStatus.ota===false){toast('This board has no OTA partition — flash it over USB','err');return;}
   el('moOta').classList.add('show');
 }
 function closeM(id){el(id).classList.remove('show');}
 
 // ── Wiring ──────────────────────────────────────────────────────────────────
-var ACT={cfg:openCfg,ota:openOta,test:testPool,restart:restartDevice,reset:factoryReset,
+var ACT={cfg:openCfg,cfgPw:function(){openCfg();el('cPw').focus();},login:openLogin,logout:logout,
+  pwSet:pwSet,pwRemove:pwRemove,ota:openOta,test:testPool,restart:restartDevice,reset:factoryReset,
   backup:backupCfg,save:saveCfg,alertTest:alertTest,otaStart:startOta,
   fleetAdd:function(){fleetAdd(el('fleetInput').value);el('fleetInput').value='';},
   fleetScan:fleetScan,fleetRefresh:fleetRefresh,fleetRestart:fleetRestartAll};
@@ -2140,7 +2252,7 @@ document.addEventListener('keydown',function(e){
 el('fleetInput').addEventListener('keydown',function(e){if(e.key==='Enter')ACT.fleetAdd();});
 el('poolSel').addEventListener('change',function(){switchPool(this.value);});
 el('cThemeSel').addEventListener('change',function(){setTheme(this.value);});
-el('cToken').addEventListener('change',function(){setToken(this.value);});
+el('loginForm').addEventListener('submit',login);
 document.querySelectorAll('.mo').forEach(function(m){
   m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('show');});
 });

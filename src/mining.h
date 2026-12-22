@@ -27,9 +27,16 @@ void minerWorkerHw(void * task_id);
 String printLocalTime(void);
 
 void resetStat();
+// Deletes the statistics kept in flash, whether or not saving is switched on
+void eraseSavedStat();
 
 // Returns true when the stratum worker is subscribed and active
 bool getMinerSubscribed();
+
+// The pool in use right now: the main one, or the backup while the main is down
+bool isOnBackupPool();
+const String& activePoolAddress();
+int activePoolPort();
 
 typedef struct{
   uint8_t bytearray_target[32];

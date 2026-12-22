@@ -12,6 +12,7 @@
 #include <lvgl.h>
 
 #include "monitor.h"
+#include "mining.h"
 #include "drivers/storage/storage.h"
 #include "wManager.h"
 #include "ui.h"
@@ -351,7 +352,7 @@ void wt32Display_LoadingScreen(void)
   lv_label_set_text(ui_lblversion, BUILD_VERSION);
   lv_label_set_text(ui_lblversion2, BUILD_VERSION);
 
-  lv_label_set_text(ui_lblPool, (String(Settings.PoolAddress)+":"+String(Settings.PoolPort)).c_str());
+  lv_label_set_text(ui_lblPool, (activePoolAddress()+":"+String(activePoolPort())).c_str());
 
   _ui_screen_change(&ui_HomeScreen, LV_SCR_LOAD_ANIM_FADE_ON, 2000, 0, &ui_HomeScreen_screen_init);
 }

@@ -27,7 +27,8 @@ NerdMiner v3 adds a **built-in web dashboard** served directly from the device �
 - **Config panel** — update wallet address, pool URL/port, and timezone directly from the browser
 - **OTA firmware update** — drag-and-drop `.bin` upload with progress bar; no USB cable needed
 - **Restart / Factory Reset** — one-click buttons with confirmation dialogs
-- **Optional API token auth** — protect the API behind a bearer token (set `WEBUI_AUTH_TOKEN` in build flags). The dashboard prompts for the token on first use and remembers it per-browser (Settings → API token); one token works across the whole fleet, including fleet-wide restart and OTA
+- **Dashboard password** — set it in **Settings → Dashboard password** or in the `NerdMinerAP` setup portal. It is then needed to change settings, restart, reset or update the miner; statistics stay visible. See [Dashboard password](#dashboard-password)
+- **Backup pool** — a second pool that takes over when the main one stops answering. The miner checks for the main pool again every 10 minutes and goes back to it
 - **WireGuard VPN** *(opt-in build)* — a full-tunnel WireGuard client so a miner behind NAT is reachable at its tunnel IP and its pool traffic is encrypted end-to-end. Supports preshared keys, reports the real handshake state, and falls back to direct routing if the tunnel never comes up. Configure the tunnel IP, server endpoint, and keys in Settings; a VPN badge shows tunnel state. See [WireGuard VPN](#wireguard-vpn) below
 - **Webhook alerts** — the miner posts to a **Discord**, **ntfy**, or generic JSON webhook when it finds a block, its pool or VPN drops, or it comes online. Configure it in Settings with a **Send test** button; works with no browser open (the device sends directly)
 - **Themes** — switch the dashboard skin in Settings: **Aurora** (the default cyan/violet), **Classic** (dark + gold), **Cyber Matrix** (phosphor-green terminal), **Synthwave**, or **Nord**. Applies instantly and is remembered per-browser
@@ -47,6 +48,21 @@ Five built-in **themes** re-skin the whole dashboard instantly (here: **Cyber Ma
 2. Find the device IP on your router, or check the serial output
 3. Open `http://<device-ip>/` in any browser
 
+### Dashboard password
+
+No password is set on a new miner, and the dashboard says so until you set one. Without it, anyone on your network can change the wallet address or upload firmware.
+
+- The password is 8 to 64 plain characters. The miner stores only a salted hash; your browser remembers the password until you choose **Log out this browser**.
+- Without the password, `/api/status`, `/api/system`, `/api/pools`, `/api/history` and `/api/events` still answer, so the Fleet view keeps working. The wallet address is left out.
+- Scripts send it as an `X-API-Token` or `Authorization: Bearer` header. After five wrong passwords, the miner checks one guess every 3 seconds.
+- Use the same password on every miner if you want **Restart all** in the Fleet view to reach them.
+- **Forgot it?** Hold the reset button for 5 seconds, or erase the flash over USB. Both erase every setting.
+- The miner serves plain HTTP, so someone who can capture traffic on your network can read the password. Do not reuse one from elsewhere.
+
+Whether or not a password is set, requests sent by other websites are refused. Without a password, the dashboard also has to be opened by IP address or a local name (`.local`, `.lan`, `.home.arpa`, `.internal` or a name without dots).
+
+Firmware built with `WEBUI_AUTH_TOKEN` still accepts that token as well.
+
 ### REST API
 
 | Method | Endpoint | Description |
@@ -58,14 +74,15 @@ Five built-in **themes** re-skin the whole dashboard instantly (here: **Cyber Ma
 | `GET` | `/api/pools` | Known-pool registry used by the pool switcher |
 | `GET` | `/api/pool/test` | Test reachability of the current pool |
 | `POST` | `/api/alert/test` | Fire a test webhook (optional `{url,service}` to test before saving) |
+| `POST` | `/api/password` | Set the dashboard password (`{"password":"…"}`, empty removes it) |
 | `POST` | `/api/restart` | Soft restart |
-| `POST` | `/api/reset` | Factory reset (clears NVS) |
+| `POST` | `/api/reset` | Factory reset (settings, WiFi network, fleet list and saved statistics) |
 | `POST` | `/api/ota` | OTA firmware upload (multipart) |
 | `GET` | `/api/fleet` | Fleet host list stored on this device |
 | `POST` | `/api/fleet` | Merge a `{"add":[],"remove":[]}` delta into the fleet list |
 | `GET` | `/api/discover` | mDNS discovery of other NerdMiners on the LAN |
 
-> **Fleet polling:** the Fleet view fetches each miner's `/api/status` directly from your browser (CORS is enabled), so all miners must be on the same network you're browsing from. The miner list is persisted on the device itself (`/api/fleet`), so every browser that opens a miner's dashboard sees the same fleet; `localStorage` is only used as a local cache for instant paint.
+> **Fleet polling:** the Fleet view fetches each miner's `/api/status` directly from your browser (CORS is enabled for pages on your local network), so all miners must be on the same network you're browsing from. The miner list is persisted on the device itself (`/api/fleet`), so every browser that opens a miner's dashboard sees the same fleet; `localStorage` is only used as a local cache for instant paint.
 
 > **OTA partition requirement:** `/api/ota` needs a partition table with two app slots. **All six web-UI environments now have them**, so every dashboard-capable board is OTA-updatable:
 >
@@ -113,7 +130,7 @@ Saving restarts the miner. The **VPN** badge in the header turns green only afte
 > **Preshared keys:** many server front-ends (FRITZ!Box, wg-easy, PiVPN) add a `PresharedKey` to every peer they generate. The upstream `WireGuard-ESP32` Arduino wrapper hard-codes `preshared_key = NULL` and can never handshake with such a server, so this firmware drives the underlying `wireguardif` layer directly instead. If your server has no `PresharedKey`, leave the field empty; tick **Remove the stored preshared key** to clear one that was set by mistake.
 
 > **Security:** the private and preshared keys live in the miner's `config.json` (SPIFFS) and are used only for the tunnel — both are write-only over the API (never sent back to a browser; `/api/config` returns only `wg_has_privkey` / `wg_has_psk`) and are never printed to the serial console. Two limitations to understand:
-> - **Build with `WEBUI_AUTH_TOKEN`.** Without a token, `checkAuth()` allows everyone, so any device on your LAN can `POST /api/config` a new endpoint + private key and, after the automatic restart, redirect the miner's full tunnel through *their* server. On a VPN build the token is not optional.
+> - **Set a dashboard password.** Without one, any device on your LAN can `POST /api/config` a new endpoint + private key and, after the automatic restart, redirect the miner's full tunnel through *their* server. On a VPN build the password is not optional.
 > - **No TLS.** The ESP32 serves plain HTTP, so the private key travels the LAN in cleartext when you first paste it into Settings. Provision over a trusted network segment.
 >
 > **Downgrading:** once a tunnel is configured, `config.json` grows by the two keys + endpoint. Firmware from *before* this feature reads config with a smaller JSON buffer and may fail to parse the larger file, dropping into WiFi provisioning. If you roll back, expect to re-enter wallet/pool settings once.
@@ -256,7 +273,7 @@ Note: when BTC address of your selected wallet is not provided, mining will not 
 #### SD card (if available)
 
 1. Format a SD card using Fat32.
-1. Create a file named "config.json" in your card's root, containing the the following structure. Adjust the settings to your needs:  
+1. Create a file named "config.json" in your card's root, containing the the following structure. Adjust the settings to your needs (the two `BackupPool` lines are optional):  
 ```
 {  
   "SSID": "myWifiSSID",  
@@ -264,6 +281,8 @@ Note: when BTC address of your selected wallet is not provided, mining will not 
   "PoolUrl": "public-pool.io",  
   "PoolPort": 21496,
   "PoolPassword": "x",
+  "BackupPoolUrl": "pool.nerdminers.org",
+  "BackupPoolPort": 3333,
   "BtcWallet": "walletID",  
   "Timezone": 2,  
   "SaveStats": false  

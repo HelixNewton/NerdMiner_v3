@@ -114,6 +114,7 @@ static void alert_task(void* pv) {
     // Baseline current counters so we never fire for stats restored from NVS.
     uint32_t lastValids = valids;
     bool lastWifi = false, lastPool = false, poolInit = false, sentOnline = false;
+    bool lastBackup = false;
 #ifdef ENABLE_WIREGUARD
     bool lastVpn = false, vpnInit = false;
 #endif
@@ -143,6 +144,12 @@ static void alert_task(void* pv) {
                 if (poolInit)
                     alertSend(deviceName() + (pool ? " pool connected" : " pool DISCONNECTED"));
                 lastPool = pool; poolInit = true;
+            }
+            bool backup = isOnBackupPool();
+            if (pool && backup != lastBackup) {   // only once that pool answers
+                alertSend(deviceName() + (backup ? " switched to its backup pool "
+                                                 : " is back on its main pool ") + activePoolAddress());
+                lastBackup = backup;
             }
 #ifdef ENABLE_WIREGUARD
             if (wgIsEnabled()) {
