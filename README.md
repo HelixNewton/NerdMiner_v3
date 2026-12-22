@@ -18,7 +18,7 @@ NerdMiner v3 adds a **built-in web dashboard** served directly from the device �
 
 ### Features
 
-- **Live stats** — hashrate, blocks found, 32-bit shares, accepted/rejected rate, best difficulty, uptime, chip temperature (S3), WiFi signal and recent activity. Problems such as a lost pool, heat or weak WiFi are shown at the top of the page with what to do about them
+- **Live stats** — hashrate, blocks found, 32-bit shares, accepted/rejected rate, best difficulty, uptime, chip temperature (S3), free memory and WiFi signal, plus a **System health** score and activity feed. Problems such as a lost pool, heat or weak WiFi are shown at the top of the page with what to do about them
 - **Fleet view** — monitor *all* your miners from one dashboard: **Scan network** auto-discovers every NerdMiner on your subnet via mDNS (or add them by IP/hostname), then see combined hashrate, total shares, per-device status, and firmware version side by side. **Restart all** applies one action to the entire fleet. Firmware is updated per-miner from its own dashboard — see [OTA](#fleet-view)
 - **Real-time share log & alerts** — accepted/rejected shares and pool disconnects appear live as they happen
 - **Hashrate history chart** — selectable **1h / 6h / 24h / 7d / 30d** ranges backed by an on-device ring buffer (`/api/history`), with average / highest / lowest / variation readouts
@@ -26,7 +26,7 @@ NerdMiner v3 adds a **built-in web dashboard** served directly from the device �
 - **Pool & WiFi status** — connection state, IP address, signal strength
 - **Config panel** — update wallet address, pool URL/port, and timezone directly from the browser
 - **OTA firmware update** — `.bin` upload with progress bar; no USB cable needed
-- **Restart / Factory Reset** — under **This miner**, each asks once before it acts
+- **Restart / Factory Reset** — under **Quick actions** and **This miner**, each asks once before it acts
 - **Dashboard password** — set it in **Settings → Dashboard password** or in the `NerdMinerAP` setup portal. It is then needed to change settings, restart, reset or update the miner; statistics stay visible. See [Dashboard password](#dashboard-password)
 - **Backup pool** — a second pool that takes over when the main one stops answering. The miner checks for the main pool again every 10 minutes and goes back to it
 - **WireGuard VPN** *(opt-in build)* — a full-tunnel WireGuard client so a miner behind NAT is reachable at its tunnel IP and its pool traffic is encrypted end-to-end. Supports preshared keys, reports the real handshake state, and falls back to direct routing if the tunnel never comes up. Configure the tunnel IP, server endpoint, and keys in Settings; a VPN badge shows tunnel state. See [WireGuard VPN](#wireguard-vpn) below
@@ -38,7 +38,7 @@ The **Fleet** view aggregates every miner on your network in one place — add t
 
 ![Fleet view](images/fleet_preview.png)
 
-Five built-in **themes** re-skin the whole dashboard instantly (here: **Cyber Matrix** and **Synthwave**):
+Five built-in **themes** re-skin the whole dashboard instantly (here: **Cyber Matrix**, **Synthwave** and **Nord**):
 
 ![Dashboard themes](images/themes_preview.png)
 

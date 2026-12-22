@@ -9,43 +9,51 @@ const char DASHBOARD_HTML[] PROGMEM = R"rawdash(<!DOCTYPE html>
 <title>NerdMiner</title>
 <style>
 /* ── Design tokens ──────────────────────────────────────────────────────────
-   Default theme "aurora". Every theme redefines only these tokens; no rule
-   below this block hardcodes a colour. --mt and --tx2 stay above 4.5:1 on --sf2,
-   --bd2 (control outlines) above 3:1 on --sf. Accent = interactive or data;
-   green, gold and red = status only. Kept byte-tight: this ships in PROGMEM. */
+   Default theme "aurora". Every theme redefines only these tokens. --mt, --tx2
+   and the five colours stay above 4.5:1 on --sf over --bg2; --bd2 (control
+   outlines) stays above 3:1. --bd and --bd3 are decorative lines. Set --k to
+   colour an icon tile, figure or badge. Kept byte-tight: this ships in PROGMEM. */
 :root{
-  --bg:#070b14;--sf:#0d1422;--sf2:#141d2f;--bd:#1f2b40;--bd2:#62728e;
-  --tx:#f1f5f9;--tx2:#a9b6c9;--mt:#8b99b0;
-  --acc:#22d3ee;--grn:#34d174;--gold:#facc15;--red:#ff7b7b;
-  --r:12px;--r2:8px;--hdr:60px;--sbw:212px;--sbc:64px;
+  --bg:#05070d;--bg2:#080b12;--bg3:#0d1320;--sf:rgba(15,23,42,.62);--sf2:rgba(34,48,78,.6);
+  --bd:rgba(148,163,184,.16);--bd2:#62728e;
+  --tx:#f8fafc;--tx2:#a3b1c6;--mt:#8391a8;
+  --acc:#22d3ee;--blu:#4d8ff9;--pur:#a07bfa;--grn:#22c55e;--gold:#facc15;--red:#f85a5a;
+  --bd3:color-mix(in srgb,var(--acc) 32%,var(--bd));
+  --glow:0 0 24px color-mix(in srgb,var(--acc) 18%,transparent);
+  --r:14px;--r2:10px;--hdr:72px;--sbw:236px;--sbc:72px;
 }
 [data-theme="classic"]{
-  --bg:#0d0f14;--sf:#14161d;--sf2:#1c1f29;--bd:#282d3b;--bd2:#6b7389;
-  --tx:#e8ecf2;--tx2:#aab4c4;--mt:#8f99ab;
-  --acc:#f4d03f;--grn:#34d174;--gold:#ff9f43;--red:#ff7b7b;
+  --bg:#0d0f14;--bg2:#0f1116;--bg3:#151821;--sf:rgba(23,26,35,.88);--sf2:#232735;
+  --bd:#262b3a;--bd2:#6b7389;--tx:#e8ecf2;--tx2:#aab4c4;--mt:#8f99ab;
+  --acc:#f4d03f;--blu:#60a5fa;--pur:#a78bfa;--grn:#22c55e;--gold:#ff9f43;--red:#fa6b6b;
 }
 [data-theme="matrix"]{
-  --bg:#000600;--sf:#03130a;--sf2:#062013;--bd:#0b3a22;--bd2:#38875b;
-  --tx:#d3ffe4;--tx2:#7fd3a2;--mt:#62b385;
-  --acc:#00ff85;--grn:#00ff85;--gold:#e4ff5e;--red:#ff7070;
+  --bg:#000600;--bg2:#02120a;--bg3:#041a0e;--sf:rgba(4,30,16,.7);--sf2:#08301b;
+  --bd:rgba(0,255,120,.18);--bd2:#38875b;--tx:#d3ffe4;--tx2:#7fd3a2;--mt:#62b385;
+  --acc:#00ff85;--blu:#22d3ee;--pur:#7dffb8;--grn:#00ff85;--gold:#c8ff5e;--red:#ff6060;
 }
 [data-theme="synthwave"]{
-  --bg:#0f0524;--sf:#1a0a39;--sf2:#25104d;--bd:#3d1f6b;--bd2:#8f63c4;
-  --tx:#fdf4ff;--tx2:#cdb2ec;--mt:#b093d6;
-  --acc:#ff71ce;--grn:#05ffa1;--gold:#fffb96;--red:#ff8095;
+  --bg:#0f0524;--bg2:#160831;--bg3:#1f0d45;--sf:rgba(38,14,78,.66);--sf2:#351766;
+  --bd:rgba(255,113,206,.2);--bd2:#8f63c4;--tx:#fdf4ff;--tx2:#cdb2ec;--mt:#b093d6;
+  --acc:#ff71ce;--blu:#01cdfe;--pur:#c17bff;--grn:#05ffa1;--gold:#fffb96;--red:#ff6b86;
 }
 [data-theme="nord"]{
-  --bg:#20242c;--sf:#2a303b;--sf2:#343c4a;--bd:#434d5e;--bd2:#8c97ac;
-  --tx:#eceff4;--tx2:#c3cad7;--mt:#aeb7c7;
-  --acc:#88c0d0;--grn:#a3be8c;--gold:#ebcb8b;--red:#f0a0a6;
+  --bg:#20242c;--bg2:#242933;--bg3:#2b313c;--sf:rgba(46,53,66,.75);--sf2:#3b4455;
+  --bd:rgba(216,222,233,.15);--bd2:#8c97ac;--tx:#eceff4;--tx2:#c3cad7;--mt:#aeb7c7;
+  --acc:#88c0d0;--blu:#9dbbe4;--pur:#d2b1cd;--grn:#a3be8c;--gold:#ebcb8b;--red:#f5adb2;
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:radial-gradient(900px 620px at 14% -8%,color-mix(in srgb,var(--pur) 17%,transparent),transparent 62%),
+    radial-gradient(800px 560px at 92% 6%,color-mix(in srgb,var(--acc) 14%,transparent),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg));
+}
 body{
   background:var(--bg);color:var(--tx);min-height:100vh;
   font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
-h1{font-size:22px;line-height:1.3;font-weight:650}
+h1{font-size:26px;line-height:1.3;font-weight:700;letter-spacing:-.02em}
 h2{font-size:15px;line-height:1.4;font-weight:650}
 a{color:var(--acc)}
 button,input,select{font:inherit;color:inherit}
@@ -60,131 +68,194 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 /* ── Sidebar ─────────────────────────────────────────────────────────────── */
 .sb{
   position:fixed;inset:0 auto 0 0;width:var(--sbw);z-index:40;display:flex;flex-direction:column;
-  background:var(--sf);border-right:1px solid var(--bd);
+  background:linear-gradient(180deg,var(--bg3),var(--bg2));border-right:1px solid var(--bd);
 }
-.sb-logo{height:var(--hdr);display:flex;align-items:center;gap:10px;padding:0 20px;font-weight:700;font-size:16px;flex:none;color:var(--tx);overflow:hidden}
-.sb-logo svg.i{fill:var(--acc);stroke:none;width:22px;height:22px}
-.sb-nav{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.sb-logo{height:var(--hdr);display:flex;align-items:center;gap:10px;padding:0 18px;font-weight:700;font-size:17px;flex:none;border-bottom:1px solid var(--bd);white-space:nowrap;overflow:hidden}
+.mark{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--pur));color:var(--bg);box-shadow:var(--glow)}
+.mark svg.i{fill:currentColor;stroke:none}
+.sb-nav{flex:1;overflow-y:auto;padding:6px 10px;display:flex;flex-direction:column;gap:3px}
+.nav-grp{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mt);padding:14px 10px 5px;white-space:nowrap;overflow:hidden;flex:none}
 .nav-item{
-  display:flex;align-items:center;gap:12px;padding:0 12px;min-height:40px;border-radius:var(--r2);flex:none;
+  position:relative;display:flex;align-items:center;gap:11px;padding:0 11px;min-height:40px;border-radius:var(--r2);flex:none;
   color:var(--tx2);text-decoration:none;cursor:pointer;white-space:nowrap;overflow:hidden;
-  border:0;background:none;width:100%;text-align:left;
+  border:1px solid transparent;background:none;width:100%;text-align:left;transition:background .16s,color .16s;
 }
-.nav-item:hover{background:var(--sf2);color:var(--tx)}
-.nav-item.active{background:var(--sf2);color:var(--tx);font-weight:600}
+.nav-item:hover{background:color-mix(in srgb,var(--acc) 8%,transparent);color:var(--tx)}
+.nav-item.active{color:var(--tx);border-color:var(--bd3);background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 17%,transparent),color-mix(in srgb,var(--pur) 9%,transparent))}
+.nav-item.active::before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:0 3px 3px 0;background:var(--acc);box-shadow:0 0 10px var(--acc)}
 .nav-item.active svg.i{color:var(--acc)}
-.pip{margin-left:auto;font-size:12px;font-weight:650;color:var(--red)}
-.hp{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--bd);flex:none}
-.hp-dot{width:9px;height:9px;border-radius:50%;background:var(--mt);flex:none;margin-top:6px}
+.pip{margin-left:auto;font-size:12px;font-weight:700;padding:0 7px;border-radius:20px;background:color-mix(in srgb,var(--red) 20%,transparent);color:var(--red)}
+.pip:empty{display:none}
+.hp{display:flex;gap:10px;margin:12px;padding:10px 12px;border:1px solid var(--bd);border-radius:var(--r2);background:var(--sf);flex:none}
+.hp-dot{width:9px;height:9px;border-radius:50%;background:var(--mt);color:var(--grn);flex:none;margin-top:6px;animation:pulse 2.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,currentColor 55%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
 .hp-txt{font-weight:600}
 .hp-sub{font-size:12px;line-height:1.4;color:var(--mt)}
 @media(min-width:901px){
   body.rail .sb{width:var(--sbc)}
   body.rail .main{margin-left:var(--sbc)}
   body.rail .sb :is(.txt,.lbl,.pip,.hp-t){display:none}
-  body.rail .nav-item{padding:0 13px}
+  body.rail .nav-item{padding:0 16px}
+  body.rail .nav-grp{color:transparent;height:14px;padding:0}
+  body.rail .hp{padding:10px 17px}
+  body.rail .sb-logo{padding:0 20px}
   .mob-only{display:none!important}
 }
 
 /* ── Shell ───────────────────────────────────────────────────────────────── */
-.main{margin-left:var(--sbw);min-height:100vh;display:flex;flex-direction:column}
+.main{position:relative;z-index:1;margin-left:var(--sbw);min-height:100vh;display:flex;flex-direction:column}
 .tb{
   position:sticky;top:0;z-index:30;height:var(--hdr);flex:none;display:flex;align-items:center;gap:10px;
-  padding:0 24px 0 14px;background:var(--bg);border-bottom:1px solid var(--bd);
+  padding:0 22px;background:color-mix(in srgb,var(--bg2) 84%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--bd);
 }
 .tb-host{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-btn{width:36px;height:36px;border-radius:var(--r2);flex:none;display:grid;place-items:center;background:none;border:0;color:var(--tx2);cursor:pointer}
-.icon-btn:hover{background:var(--sf2);color:var(--tx)}
-.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--tx2)}
-.bdot{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
-.b-ok,.b-vpn{color:var(--grn)}.b-err{color:var(--red)}.b-warn{color:var(--gold)}
-.b-ver{font-weight:400;color:var(--mt)}
-.tb .badge{margin-left:8px}
+.icon-btn:hover{background:var(--sf2);box-shadow:inset 0 0 0 1px var(--bd);color:var(--tx)}
+.badge{
+  --k:var(--tx2);display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:20px;
+  font-size:12px;font-weight:600;white-space:nowrap;color:var(--k);
+  border:1px solid color-mix(in srgb,var(--k) 34%,transparent);background:color-mix(in srgb,var(--k) 10%,transparent);
+}
+.badge svg.i{width:15px;height:15px}
+.bdot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.b-ok{--k:var(--grn)}.b-ok .bdot{animation:pulse 2.2s infinite}.b-vpn{--k:var(--acc)}.b-err{--k:var(--red)}.b-warn{--k:var(--gold)}
+.b-ver{font-family:ui-monospace,monospace}
 
 .dd{position:relative}
 .dd-menu{
   position:absolute;right:0;top:calc(100% + 8px);min-width:180px;z-index:60;padding:6px;
-  background:var(--sf2);border:1px solid var(--bd2);border-radius:var(--r);box-shadow:0 12px 32px rgba(0,0,0,.45);
+  background:var(--bg3);border:1px solid var(--bd3);border-radius:var(--r);box-shadow:0 18px 44px rgba(0,0,0,.5);
   visibility:hidden;opacity:0;transition:opacity .12s;
 }
 .dd.open .dd-menu{visibility:visible;opacity:1}
 .dd-i{display:flex;align-items:center;gap:10px;padding:0 10px;min-height:38px;border-radius:var(--r2);color:var(--tx2);cursor:pointer;border:0;background:none;width:100%;text-align:left}
-.dd-i:hover{background:var(--bd);color:var(--tx)}
-.dd-i .sw{width:14px;height:14px;border-radius:50%;flex:none}
+.dd-i:hover{background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--tx)}
+.dd-i .sw{width:14px;height:14px;border-radius:4px;flex:none}
 .dd-i .ck{margin-left:auto;color:var(--acc);display:none}
 .dd-i.on .ck{display:block}
 
-.ct{padding:24px;flex:1;max-width:1400px;width:100%}
-.ct h1{margin-bottom:18px}
+.ct{padding:22px;flex:1;max-width:1720px;width:100%}
+.ph1{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 14px;margin-bottom:18px}
+.ph1 span{color:var(--tx2)}
 .view{display:none}.view.on{display:block}
 .stale .view .live{opacity:.5}
-.ft{display:flex;flex-wrap:wrap;gap:6px 24px;padding:14px 24px;border-top:1px solid var(--bd);color:var(--mt);font-size:12px}
+.ft{display:flex;flex-wrap:wrap;gap:6px 24px;padding:14px 22px;border-top:1px solid var(--bd);color:var(--mt);font-size:12px}
 .ft a{color:inherit;margin-left:auto}
 
 /* ── Notices ─────────────────────────────────────────────────────────────── */
-.ins-i{display:flex;gap:12px;padding:12px 14px;margin-bottom:12px;border-radius:var(--r2);background:var(--sf2);color:var(--c)}
+.ins-i{display:flex;gap:12px;padding:12px 14px;margin-bottom:12px;border-radius:var(--r2);color:var(--c);
+  border:1px solid color-mix(in srgb,var(--c) 32%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--c) 15%,transparent),transparent 75%),var(--sf)}
 .ins-i svg.i{margin-top:1px}
 .nt{flex:1;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.nt>div{flex:1 1 220px}
 .ins-t{font-weight:600;color:var(--tx)}
 .ins-d{color:var(--tx2);max-width:75ch}
 
 /* ── Cards, rows, figures ────────────────────────────────────────────────── */
-.card{border-radius:var(--r);padding:18px;background:var(--sf);border:1px solid var(--bd);margin-bottom:16px;min-width:0}
-.ph{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 16px;align-items:start}
+.card{
+  position:relative;border-radius:var(--r);padding:16px;background:var(--sf);border:1px solid var(--bd);margin-bottom:16px;min-width:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 10px 30px rgba(0,0,0,.28);transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.card:hover{border-color:var(--bd3);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 16px 40px rgba(0,0,0,.38),var(--glow)}
+.kpi:hover,.ab:hover{transform:translateY(-2px)}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ph h2{display:flex;align-items:center;gap:10px}
+/* Coloured icon tile. --k is the colour of the thing it stands for. */
+.ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;color:var(--k);background:color-mix(in srgb,var(--k) 16%,transparent)}
+.ic svg.i,.kh svg.i{width:16px;height:16px}
+.live-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--grn)}
+.live-tag .bdot{animation:pulse 2s infinite}
+.stale .live-tag{display:none}
+.cols{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:0 14px}
 .c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
-.lb{font-size:13px;color:var(--tx2)}
 .sub,.hint{font-size:12px;color:var(--mt);line-height:1.5}
-/* The hashrate is the one loud thing on the page, as on the miner's own screen. */
-.hero{font-size:52px;font-weight:700;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.hero small{font-size:20px;font-weight:500;letter-spacing:0;color:var(--tx2);margin-left:8px}
-.fig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 16px}
-.fig b,.fig .kv{display:block;font-size:20px;font-weight:650;line-height:1.35;font-variant-numeric:tabular-nums}
-.card .strip{margin-top:14px;padding-top:14px;border-top:1px solid var(--bd);grid-template-columns:repeat(4,1fr)}
-.strip b{font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 14px}
+@media(max-width:1399px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi{overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--k);box-shadow:0 0 14px var(--k)}
+.kh{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--k);margin-bottom:6px;white-space:nowrap}
+.kv{font-size:25px;font-weight:700;letter-spacing:-.02em;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .sub{color:var(--tx2)}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--bd);text-align:center}
+.strip div{color:var(--k,var(--tx2))}
+.strip span{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.strip b{font-size:15px;font-variant-numeric:tabular-nums}
+.strip div:first-child b{color:var(--tx)}
+
+/* ── Health ring, tiles, donut ───────────────────────────────────────────── */
+.hl{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.ring{position:relative;width:124px;height:124px;flex:none;margin:0 auto}
+.ring>div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font-size:24px;line-height:1.1}
+.ring circle{fill:none;stroke-width:3.6;transform:rotate(-90deg);transform-origin:center}
+#gArc{stroke-linecap:round;stroke-dasharray:106.8;stroke-dashoffset:106.8;transition:stroke-dashoffset .7s,stroke .3s;filter:drop-shadow(0 0 2px currentColor)}
+.tiles{flex:1 1 280px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.ht{padding:13px 8px;border-radius:var(--r2);text-align:center;background:color-mix(in srgb,var(--bg3) 60%,transparent);border:1px solid var(--bd);transition:border-color .16s}
+.ht:hover{border-color:var(--k)}
+.ht .ic{margin:0 auto 8px}
+.ht b{display:block;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ht .pt{height:5px;margin:7px 8px 0}
+.lg{flex:1 1 180px;display:grid;gap:8px}
+.lg div{display:flex;align-items:center;gap:9px}
+.lg i{width:10px;height:10px;border-radius:3px;background:var(--k)}
+.lg span{color:var(--tx2);overflow-wrap:anywhere;flex:1}
+
 .up,.vg,.pa{color:var(--grn)}.dn,.vr,.pj{color:var(--red)}
-.ranges{display:flex;gap:2px;margin-left:auto;align-self:flex-start}
-.rg{min-width:40px;height:32px;padding:0 8px;border-radius:var(--r2);font-size:13px;color:var(--tx2);cursor:pointer;border:0;background:none}
+.ranges{display:flex;gap:2px;margin-left:auto;padding:3px;border:1px solid var(--bd);border-radius:11px;background:var(--sf)}
+.rg{min-width:40px;height:32px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;color:var(--tx2);cursor:pointer;border:0;background:none}
 .rg:hover{color:var(--tx)}
-.rg.active{background:var(--sf2);box-shadow:inset 0 0 0 1px var(--bd2);color:var(--tx);font-weight:600}
+.rg.active{background:color-mix(in srgb,var(--acc) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent);color:var(--acc)}
+.pp{display:flex;align-items:center;gap:12px;padding-bottom:14px}
+.pp .mark{width:42px;height:42px;border-radius:12px;color:var(--tx);box-shadow:none;background:linear-gradient(135deg,color-mix(in srgb,var(--blu) 38%,transparent),color-mix(in srgb,var(--pur) 30%,transparent))}
+.pp .mark svg.i{fill:none;stroke:currentColor;width:22px;height:22px}
+.pp>div{min-width:0;overflow-wrap:anywhere}
+.vb{color:var(--pur)}
 .pr{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--bd)}
 .pr-k{color:var(--tx2);flex:none}
 .pr-v{font-weight:600;text-align:right;overflow-wrap:anywhere;min-width:0}
-.act{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--bd)}
-.act>div{flex:1;min-width:0}
-.act .btn{min-width:132px}
-:is(.pr,.fe,.act):last-child{padding-bottom:0}
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:10px}
+.ab{
+  --k:var(--acc);display:flex;align-items:center;gap:11px;padding:12px;border-radius:var(--r2);text-align:left;font-weight:600;cursor:pointer;
+  background:color-mix(in srgb,var(--bg3) 60%,transparent);border:1px solid var(--bd);transition:transform .16s,border-color .16s,box-shadow .16s;
+}
+.ab .sub{display:block;font-weight:400}
+.ab:hover{border-color:var(--k);box-shadow:0 0 22px color-mix(in srgb,var(--k) 20%,transparent)}
+.ab:disabled{opacity:.5;cursor:default;transform:none;box-shadow:none}
+:is(.pr,.fe):last-child{padding-bottom:0}
 .st tr:last-child td{padding-bottom:0}
 
 /* ── Chart ───────────────────────────────────────────────────────────────── */
 .chart-wrap{position:relative;height:260px;margin-top:10px}
 .chart-wrap svg{width:100%;height:100%;display:block;overflow:visible}
 .tip{
-  position:absolute;pointer-events:none;z-index:5;opacity:0;transform:translate(-50%,-125%);
-  background:var(--sf2);border:1px solid var(--bd2);border-radius:var(--r2);padding:6px 10px;font-size:12px;white-space:nowrap;
+  box-shadow:0 10px 26px rgba(0,0,0,.5);  position:absolute;pointer-events:none;z-index:5;opacity:0;transform:translate(-50%,-125%);
+  background:var(--bg3);border:1px solid var(--bd3);border-radius:var(--r2);padding:6px 10px;font-size:12px;white-space:nowrap;
 }
+.now{filter:drop-shadow(0 0 5px var(--acc))}
 .tv{font-weight:650}.tt{color:var(--tx2)}
-.pb{margin-top:14px}
-.pb-h{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px}
 .pt{height:8px;border-radius:4px;background:var(--bd);overflow:hidden}
-.pf{height:100%;width:0;border-radius:4px;background:var(--acc);transition:width .25s}
+.pf{height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,var(--acc),var(--pur));transition:width .25s}
 
 /* ── Activity feed ───────────────────────────────────────────────────────── */
-.fe{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--bd)}
-.fe svg.i{margin-top:2px}
-.fe-b{flex:1;min-width:0;overflow-wrap:anywhere}
-.fe-d,.fe-a{font-size:12px;color:var(--mt)}
-.fe-a{white-space:nowrap;padding-top:2px}
+.fe{position:relative;display:flex;gap:12px;padding:8px 0}
+.fe::before{content:"";position:absolute;left:15px;top:36px;bottom:-8px;width:1px;background:var(--bd3)}
+.fe:last-child::before{display:none}
+.fe .ic{border-radius:50%;box-shadow:0 0 0 1px color-mix(in srgb,var(--k) 30%,transparent)}
+.fe-b{flex:1;min-width:0;font-weight:600;padding-top:4px;overflow-wrap:anywhere}
+.fe-d,.fe-a{font-weight:400;font-size:12px;color:var(--mt)}
+.fe-a{white-space:nowrap;padding-top:6px}
 .empty{padding:28px 16px;text-align:center;white-space:normal}
 .et{font-weight:600}.es{display:block;color:var(--tx2);max-width:48ch;margin:4px auto 0}
 
 /* ── Tables ──────────────────────────────────────────────────────────────── */
 .tw{overflow-x:auto}
 table.st{width:100%;border-collapse:collapse}
-.st th{text-align:left;font-size:12px;font-weight:500;color:var(--mt);padding:0 12px 8px 0;white-space:nowrap}
+.st th{text-align:left;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mt);padding:0 12px 8px 0;white-space:nowrap}
 .st td{padding:9px 12px 9px 0;border-top:1px solid var(--bd);font-variant-numeric:tabular-nums}
 .st :is(th,td):last-child{text-align:right;padding-right:0}
+.st tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+:is(.pa,.pj){font-weight:650}
 .st td>.sub{display:block}
 .fl-link{overflow-wrap:anywhere;color:var(--tx);font-weight:600}
 .fl-link:hover{color:var(--acc)}
@@ -194,18 +265,20 @@ table.st{width:100%;border-collapse:collapse}
 /* ── Buttons and forms ───────────────────────────────────────────────────── */
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 16px;flex:none;
-  border-radius:var(--r2);font-weight:600;cursor:pointer;border:1px solid var(--bd2);background:none;color:var(--tx);text-decoration:none;
+  border-radius:var(--r2);font-weight:600;cursor:pointer;border:1px solid var(--bd2);background:var(--sf);color:var(--tx);text-decoration:none;transition:border-color .16s,box-shadow .16s,background .16s;
 }
-.btn:hover{background:var(--sf2)}
+.btn:hover{background:var(--sf2);border-color:var(--tx2)}
 .btn:disabled{opacity:.5;cursor:default}
-.btn-p{background:var(--acc);border-color:var(--acc);color:var(--bg)}
-.btn-p:hover{background:var(--tx);border-color:var(--tx)}
+.btn-p{background:linear-gradient(135deg,var(--acc),var(--blu));border-color:transparent;background-origin:border-box;color:#04070d;font-weight:700}
+.btn-p:hover{background:linear-gradient(135deg,var(--acc),var(--blu)) border-box;border-color:transparent;box-shadow:0 0 22px color-mix(in srgb,var(--acc) 45%,transparent)}
 .btn-d{color:var(--red);border-color:var(--red)}
+.btn-d:hover{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
 .fbar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
 .fbar .fi{flex:1 1 220px;width:auto}
 .fg{margin-bottom:14px}
 .fl{display:block;font-size:13px;color:var(--tx2);margin-bottom:5px}
-.fi{width:100%;min-height:38px;padding:0 11px;border-radius:var(--r2);background:var(--bg);border:1px solid var(--bd2)}
+.fi{width:100%;min-height:38px;padding:0 11px;border-radius:var(--r2);background:var(--bg3);border:1px solid var(--bd2)}
+.fi:focus{border-color:var(--acc);box-shadow:var(--glow)}
 .fi::placeholder{color:var(--mt)}
 .fi[aria-invalid]{border-color:var(--red)}
 .err{color:var(--red);font-size:13px;margin-top:5px}
@@ -222,10 +295,10 @@ code{font-family:ui-monospace,monospace;font-size:.92em}
 /* ── Dialogs, toast ──────────────────────────────────────────────────────── */
 .mo{
   margin:auto;width:calc(100% - 32px);max-width:580px;max-height:90vh;padding:0;overflow:hidden;
-  color:var(--tx);background:var(--sf);border:1px solid var(--bd2);border-radius:var(--r);
+  color:var(--tx);background:linear-gradient(160deg,var(--bg3),var(--bg2));border:1px solid var(--bd3);border-radius:var(--r);box-shadow:0 30px 80px rgba(0,0,0,.6);
 }
 .mo[open]{display:flex}
-.mo::backdrop{background:rgba(0,0,0,.65)}
+.mo::backdrop{background:rgba(2,4,10,.72);backdrop-filter:blur(5px)}
 .md{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 .md-h{display:flex;align-items:center;padding:12px 12px 12px 20px;border-bottom:1px solid var(--bd);flex:none}
 .md-t{flex:1}
@@ -236,22 +309,23 @@ code{font-family:ui-monospace,monospace;font-size:.92em}
 .pm{color:var(--tx2);margin-top:7px}
 .toast{
   position:fixed;inset:auto auto 22px 50%;transform:translateX(-50%);z-index:200;margin:0;width:max-content;max-width:calc(100% - 32px);
-  padding:11px 16px;border-radius:var(--r2);background:var(--tx);color:var(--bg);border:0;border-left:5px solid var(--grn);
+  padding:11px 16px;border-radius:var(--r2);--k:var(--grn);background:var(--bg3);color:var(--k);border:1px solid var(--k);box-shadow:0 16px 40px rgba(0,0,0,.5);
   font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s;
 }
 .toast.show{opacity:1}
-.t-err{border-color:var(--red)}.t-warn{border-color:var(--gold)}
+.t-err{--k:var(--red)}.t-warn{--k:var(--gold)}
 
 /* ── Mobile ──────────────────────────────────────────────────────────────── */
 .scrim{display:none;position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.6)}
-@media(max-width:1100px){#poolSel{display:none}}
+@media(max-width:1100px){#poolSel{display:none}.st th{letter-spacing:0;text-transform:none;font-size:12px}.st :is(th,td){padding-right:8px}}
+@media(max-width:360px){.tb{gap:2px;padding:0 3px!important}.tb .badge{padding:0 7px;gap:4px}.tb .btn{padding:0 9px}}
 @media(max-width:900px){
   .desk-only{display:none!important}
   .sb{transform:translateX(-100%);width:260px;visibility:hidden;transition:transform .2s,visibility .2s}
   .nav-open .sb{transform:none;visibility:visible;transition:transform .2s}
   .nav-open .scrim{display:block}
   .main{margin-left:0}
-  .tb{padding:0 8px}
+  .tb{padding:0 8px;--hdr:60px}
   .ct,.ft{padding:16px}
   .btn,.fi,.nav-item,.dd-i,.rg{min-height:44px}
   .icon-btn,.lnk-x{width:44px;height:44px}
@@ -260,19 +334,20 @@ code{font-family:ui-monospace,monospace;font-size:.92em}
 @media(max-width:600px){
   .hm{display:none!important}
   .card{padding:16px}
-  .hero{font-size:44px}
-  .ranges{margin-left:-8px;width:calc(100% + 16px)}
+  .ranges{margin:0;width:100%}
+  .ab{min-height:60px}
   .rg{flex:1}
   .chart-wrap{height:200px}
-  .fig{grid-template-columns:1fr 1fr}.tb{gap:4px}.tb .badge{margin-left:4px}.tb-host{display:none}
-  .card .strip{grid-template-columns:repeat(2,1fr);gap:10px 16px}
-  .act{flex-wrap:wrap;gap:8px 16px}
-  .act>div{flex:1 1 100%}.act .btn{flex:1}
+  .kpis,.kpis.k3{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}.kpi{padding:14px 12px;margin-bottom:10px}.kpis+*{margin-top:6px}
+  .kv{font-size:22px}.kpis.k3>:first-child{grid-column:1/-1}
+  .tiles,.qa{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb{gap:6px}.tb .badge{padding:0 9px}.tb-host{display:none}
+  .strip{grid-template-columns:repeat(2,1fr)}
   .st .btn{padding:0 12px}
   .st :is(th,td){padding-right:8px}
 }
 @media(min-width:601px){.po{display:none!important}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,::before{transition:none!important;animation:none!important}.kpi:hover,.ab:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -297,17 +372,30 @@ code{font-family:ui-monospace,monospace;font-size:.92em}
 <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
 <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
 <symbol id="i-block" viewBox="0 0 24 24"><path d="M12 2.8 20 7v10l-8 4.2L4 17V7z"/><path d="M4 7l8 4.2L20 7M12 11.2V21"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16.5A1.5 1.5 0 0 0 4.5 21H21"/><path d="M7 15l3.5-4 3 2.5L20 7"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-therm" viewBox="0 0 24 24"><path d="M10 13V5a2 2 0 1 1 4 0v8a4.5 4.5 0 1 1-4 0z"/><circle cx="12" cy="17" r="1.5" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-mem" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="10" rx="2"/><path d="M8 7V4M12 7V4M16 7V4M8 20v-3M12 20v-3M16 20v-3"/></symbol>
+<symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.5a16 16 0 0 1 20 0M5 12.5a11 11 0 0 1 14 0M8.5 16.5a6 6 0 0 1 7 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 4.3l-1.7 1.7"/><path d="M14 11a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 19.7l1.7-1.7"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14"/><path d="M10 10v6M14 10v6"/></symbol>
 </defs></svg>
 
 <a class="skip" href="#main">Skip to content</a>
 <aside class="sb" id="sb">
-  <div class="sb-logo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bolt"/></svg><span class="txt">NerdMiner</span></div>
+  <div class="sb-logo"><span class="mark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bolt"/></svg></span><span class="txt">NerdMiner</span></div>
   <nav class="sb-nav" id="sbNav" aria-label="Main">
+    <div class="nav-grp">Monitor</div>
     <a class="nav-item active" href="#overview" data-v="overview" title="Overview"><svg class="i" viewBox="0 0 24 24"><use href="#i-grid"/></svg><span class="lbl">Overview</span></a>
     <a class="nav-item" href="#fleet" data-v="fleet" title="Fleet"><svg class="i" viewBox="0 0 24 24"><use href="#i-net"/></svg><span class="lbl">Fleet</span></a>
     <a class="nav-item" href="#device" data-v="device" title="This miner"><svg class="i" viewBox="0 0 24 24"><use href="#i-cpu"/></svg><span class="lbl">This miner</span></a>
     <a class="nav-item" href="#pools" data-v="pools" title="Pools"><svg class="i" viewBox="0 0 24 24"><use href="#i-server"/></svg><span class="lbl">Pools</span></a>
     <a class="nav-item" href="#shares" data-v="shares" title="Shares"><svg class="i" viewBox="0 0 24 24"><use href="#i-coins"/></svg><span class="lbl">Shares</span></a>
+    <div class="nav-grp">System</div>
     <a class="nav-item" href="#alerts" data-v="alerts" title="Alerts"><svg class="i" viewBox="0 0 24 24"><use href="#i-bell"/></svg><span class="lbl">Alerts</span><span class="pip" id="navAlerts"></span></a>
     <a class="nav-item" href="#logs" data-v="logs" title="Logs"><svg class="i" viewBox="0 0 24 24"><use href="#i-term"/></svg><span class="lbl">Logs</span></a>
     <button class="nav-item" data-act="cfg" title="Settings"><svg class="i" viewBox="0 0 24 24"><use href="#i-cog"/></svg><span class="lbl">Settings</span></button>
@@ -327,21 +415,22 @@ code{font-family:ui-monospace,monospace;font-size:.92em}
     <span class="sp"></span>
     <span class="badge" id="connBadge" role="status"><span class="bdot"></span><span id="connTxt">Connecting</span></span>
     <span class="badge" id="vpnBadge" style="display:none"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg><span>VPN<span class="hm" id="vpnSt"></span></span></span>
-    <button class="btn" id="btnLogin" data-act="login" style="display:none;margin-left:8px">Log in</button>
-    <select class="fi" id="poolSel" style="width:auto;max-width:190px;margin-left:8px" aria-label="Switch pool"><option value="">Switch pool</option></select>
+    <button class="btn" id="btnLogin" data-act="login" style="display:none">Log in</button>
+    <span class="badge b-ver desk-only" id="verBadge" title="Firmware version"></span>
+    <select class="fi" id="poolSel" style="width:auto;max-width:190px" aria-label="Switch pool"><option value="">Switch pool</option></select>
     <div class="dd" id="ddTheme">
       <button class="icon-btn" id="btnTheme" aria-label="Theme" aria-expanded="false" title="Theme"><svg class="i" viewBox="0 0 24 24"><use href="#i-paint"/></svg></button>
       <div class="dd-menu">
-        <button class="dd-i" data-theme="aurora"><span class="sw" style="background:#22d3ee"></span>Aurora<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
-        <button class="dd-i" data-theme="classic"><span class="sw" style="background:#f4d03f"></span>Classic<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
-        <button class="dd-i" data-theme="matrix"><span class="sw" style="background:#00ff85"></span>Cyber Matrix<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
-        <button class="dd-i" data-theme="synthwave"><span class="sw" style="background:#ff71ce"></span>Synthwave<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
-        <button class="dd-i" data-theme="nord"><span class="sw" style="background:#88c0d0"></span>Nord<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
+        <button class="dd-i" data-theme="aurora"><span class="sw" style="background:linear-gradient(135deg,#22d3ee,#8b5cf6)"></span>Aurora<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
+        <button class="dd-i" data-theme="classic"><span class="sw" style="background:linear-gradient(135deg,#f4d03f,#60a5fa)"></span>Classic<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
+        <button class="dd-i" data-theme="matrix"><span class="sw" style="background:linear-gradient(135deg,#00ff85,#0a3d20)"></span>Cyber Matrix<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
+        <button class="dd-i" data-theme="synthwave"><span class="sw" style="background:linear-gradient(135deg,#ff71ce,#01cdfe)"></span>Synthwave<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
+        <button class="dd-i" data-theme="nord"><span class="sw" style="background:linear-gradient(135deg,#88c0d0,#5e81ac)"></span>Nord<svg class="i ck" viewBox="0 0 24 24"><use href="#i-check"/></svg></button>
       </div>
     </div>
   </header>
   <main class="ct" id="main" tabindex="-1">
-    <h1 id="pgT">Overview</h1>
+    <div class="ph1"><h1 id="pgT">Overview</h1><span id="pgS"></span></div>
     <div id="linkNote" role="alert"></div>
     <div class="ins-i" id="pwBanner" style="display:none;--c:var(--gold)">
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg>
@@ -352,78 +441,85 @@ code{font-family:ui-monospace,monospace;font-size:.92em}
     <!-- ── Overview ──────────────────────────────────────────────────────── -->
     <section class="view on" id="v-overview">
       <div id="issues"></div>
-      <div class="cols">
-        <div>
-          <article class="card live">
-            <div class="ph" style="margin:0">
-              <div>
-                <h2 class="lb" style="font-weight:400">Hashrate</h2>
-                <div class="hero"><span id="kHash">—</span><small id="kHashU"></small></div>
-                <div class="sub" id="kHashD">&nbsp;</div>
-              </div>
-              <div class="ranges" id="ranges" role="group" aria-label="Chart range">
-                <button class="rg" data-r="1h">1h</button>
-                <button class="rg" data-r="6h">6h</button>
-                <button class="rg active" data-r="24h">24h</button>
-                <button class="rg" data-r="7d">7d</button>
-                <button class="rg" data-r="30d">30d</button>
-              </div>
-            </div>
-            <div class="chart-wrap" id="chartWrap">
-              <svg id="hrSvg" role="img" aria-label="Hashrate over time"></svg>
-              <div class="tip" id="tip"><div class="tv" id="tipV"></div><div class="tt" id="tipT"></div></div>
-            </div>
-            <div class="sub" id="chartSrc" hidden>This firmware keeps no history, so the chart starts when you opened this page.</div>
-            <div class="fig strip">
-              <div><span class="lb">Average</span><b id="csA">—</b></div>
-              <div><span class="lb">Highest</span><b id="csHi">—</b></div>
-              <div><span class="lb">Lowest</span><b id="csLo">—</b></div>
-              <div><span class="lb">Variation</span><b id="csV">—</b></div>
-            </div>
-          </article>
-          <article class="card live">
-            <div class="fig">
-              <div><span class="lb">Blocks found</span><b id="kBlk">—</b><span class="sub">by this miner</span></div>
-              <div><span class="lb">32-bit shares</span><b id="kAcc">—</b><span class="sub">difficulty 1 or higher</span></div>
-              <div><span class="lb">Shares accepted</span><b id="kRate">—</b><span class="sub" id="kRateS">no recent shares</span></div>
-              <div><span class="lb">Uptime</span><b id="kUp">—</b><span class="sub" id="kUpS2"></span></div>
-              <div id="kTempCard"><span class="lb">Chip temperature</span><b id="kTemp">—</b><span class="sub" id="kTempS"></span></div>
-              <div><span class="lb">WiFi signal</span><b id="hRssiQ">—</b><span class="sub" id="hRssi"></span></div>
-            </div>
-          </article>
-        </div>
-        <div>
-          <article class="card live">
-            <div class="ph"><h2>Pool</h2><span class="badge b-warn" id="backupBadge" style="display:none">Backup in use</span><span class="sp"></span><span class="badge" id="ppSt">—</span></div>
-            <div class="pr"><span class="pr-k">Address</span><span class="pr-v" id="ppUrl">—</span></div>
-            <div class="pr"><span class="pr-k">Wallet</span><span class="pr-v" id="ppWa">—</span></div>
-            <div class="pr"><span class="pr-k">Worker name</span><span class="pr-v" id="ppWk">—</span></div>
-            <div class="pr"><span class="pr-k">Best difficulty</span><span class="pr-v" id="ppDf">—</span></div>
-            <div class="pr"><span class="pr-k">Last share</span><span class="pr-v" id="ppLs">—</span></div>
-            <div class="fbar" style="margin:8px 0 0">
-              <button class="btn" data-act="test">Test connection</button>
-              <a class="btn" href="#pools">Change pool</a>
-            </div>
-          </article>
-          <article class="card">
-            <div class="ph"><h2>Recent activity</h2></div>
-            <div id="feed"></div>
-          </article>
-        </div>
+      <div class="kpis live">
+        <article class="card kpi"><div class="kh" data-i="act acc">Hashrate</div><div class="kv"><span id="kHash">—</span> <span id="kHashU"></span></div><div class="sub" id="kHashD">&nbsp;</div></article>
+        <article class="card kpi"><div class="kh" data-i="check grn">32-bit shares</div><div class="kv" id="kAcc">—</div><div class="sub" id="kAccS"></div></article>
+        <article class="card kpi"><div class="kh" data-i="x red">Rejected</div><div class="kv" id="kRej">—</div><div class="sub" id="kRejS"></div></article>
+        <article class="card kpi"><div class="kh" data-i="clock blu">Uptime</div><div class="kv" id="kUp">—</div><div class="sub" id="kUpS2"></div></article>
+        <article class="card kpi" id="kTempCard"><div class="kh" data-i="therm gold">Temperature</div><div class="kv" id="kTemp">—</div><div class="sub" id="kTempS"></div></article>
+        <article class="card kpi"><div class="kh" data-i="mem pur">Free memory</div><div class="kv" id="kHeap">—</div><div class="sub" id="kHeapS"></div></article>
       </div>
+      <div class="cols">
+        <article class="card live">
+          <div class="ph">
+            <h2 data-i="chart acc">Hashrate performance</h2><span class="live-tag"><span class="bdot"></span>Live</span>
+            <div class="ranges" id="ranges" role="group" aria-label="Chart range">
+              <button class="rg" data-r="1h">1h</button>
+              <button class="rg" data-r="6h">6h</button>
+              <button class="rg active" data-r="24h">24h</button>
+              <button class="rg" data-r="7d">7d</button>
+              <button class="rg" data-r="30d">30d</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chartWrap">
+            <svg id="hrSvg" role="img" aria-label="Hashrate over time"></svg>
+            <div class="tip" id="tip"><div class="tv" id="tipV"></div><div class="tt" id="tipT"></div></div>
+          </div>
+          <div class="sub" id="chartSrc" hidden>This firmware keeps no history, so the chart starts when you opened this page.</div>
+          <div class="strip">
+            <div><span>Average</span><b id="csA">—</b></div>
+            <div style="--k:var(--grn)"><span>Highest</span><b id="csHi">—</b></div>
+            <div style="--k:var(--red)"><span>Lowest</span><b id="csLo">—</b></div>
+            <div style="--k:var(--gold)"><span>Variation</span><b id="csV">—</b></div>
+          </div>
+        </article>
+        <article class="card live">
+          <div class="ph"><h2 data-i="server blu">Pool connection</h2><span class="badge b-warn" id="backupBadge" style="display:none">Backup in use</span></div>
+          <div class="pp"><span class="mark"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-server"/></svg></span><div><b id="ppName">—</b><div class="sub" id="ppUrl"></div></div><span class="sp"></span><span class="badge" id="ppSt">—</span></div>
+          <div class="pr"><span class="pr-k">Worker name</span><span class="pr-v" id="ppWk">—</span></div>
+          <div class="pr"><span class="pr-k">Wallet</span><span class="pr-v" id="ppWa">—</span></div>
+          <div class="pr"><span class="pr-k">Best difficulty</span><span class="pr-v vb" id="ppDf">—</span></div>
+          <div class="pr"><span class="pr-k">Last share</span><span class="pr-v" id="ppLs">—</span></div>
+          <div class="pr"><span class="pr-k">Blocks found</span><span class="pr-v" id="kBlk">—</span></div>
+          <div class="fbar" style="margin:14px 0 0"><a class="btn btn-p" href="#pools" style="flex:1">Change pool</a></div>
+        </article>
+        <article class="card live">
+          <div class="ph"><h2 data-i="gauge acc">System health</h2></div>
+          <div class="hl">
+            <div class="ring" title="Pool, VPN, WiFi, memory and recent shares combined"><svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17" stroke="var(--bd)"/><circle id="gArc" cx="21" cy="21" r="17"/></svg><div><b id="gNum">—</b><span class="sub">Health score</span></div></div>
+            <div class="tiles">
+              <div class="ht" data-i="cpu acc"><b id="hChip">—</b><span class="sub" id="hCpu">chip</span></div>
+              <div class="ht" data-i="mem pur"><b id="hMem">—</b><span class="sub">Memory used</span><div class="pt"><div class="pf" id="hMemB"></div></div></div>
+              <div class="ht" data-i="db gold"><b id="hFlash">—</b><span class="sub">Flash size</span></div>
+              <div class="ht" data-i="wifi grn"><b id="hRssiQ">—</b><span class="sub">WiFi <span id="hRssi"></span></span></div>
+              <div class="ht" data-i="link blu"><b id="hIp" style="font-size:14px;line-height:24px">—</b><span class="sub">IP address</span></div>
+              <div class="ht" data-i="gauge acc"><b id="hLat">—</b><span class="sub">Response time</span></div>
+              <div class="ht" data-i="server pur"><b id="hTpl">—</b><span class="sub">Jobs from pool</span></div>
+              <div class="ht" data-i="shield grn"><b id="hVpn">—</b><span class="sub">VPN</span></div>
+            </div>
+          </div>
+        </article>
+        <article class="card">
+          <div class="ph"><h2 data-i="act acc">Activity feed</h2><span class="sp"></span><span class="live-tag"><span class="bdot"></span>Live</span></div>
+          <div id="feed"></div>
+        </article>
+      </div>
+      <article class="card"><div class="ph"><h2 data-i="cog acc">Quick actions</h2></div><div class="qa"></div></article>
     </section>
 
     <!-- ── Fleet ─────────────────────────────────────────────────────────── -->
     <section class="view" id="v-fleet">
-      <article class="card">
-        <div class="fig c3">
-          <div><span class="lb">Online</span><b id="flOnline">—</b></div>
-          <div><span class="lb">Total hashrate</span><b id="flHash">—</b></div>
-          <div><span class="lb">32-bit shares</span><b id="flShares">—</b></div>
-        </div>
+      <div class="kpis k3">
+        <article class="card kpi"><div class="kh" data-i="cpu grn">Online</div><div class="kv" id="flOnline">—</div><div class="sub" id="flOf"></div></article>
+        <article class="card kpi"><div class="kh" data-i="act acc">Total hashrate</div><div class="kv" id="flHash">—</div><div class="sub">all miners together</div></article>
+        <article class="card kpi"><div class="kh" data-i="check blu">32-bit shares</div><div class="kv" id="flShares">—</div><div class="sub">all miners together</div></article>
+      </div>
+      <article class="card" id="poolBarsCard">
+        <div class="ph"><h2 data-i="coins gold">Hashrate by pool</h2></div>
+        <div class="hl"><div class="ring"><svg viewBox="0 0 42 42" id="donut" aria-hidden="true"></svg><div><b id="dnN"></b><span class="sub" id="dnL"></span></div></div><div class="lg" id="poolBars"></div></div>
       </article>
       <article class="card">
-        <div class="ph"><h2>Miners</h2></div>
+        <div class="ph"><h2 data-i="net acc">Miners</h2></div>
         <div class="fbar">
           <input class="fi" id="fleetInput" type="text" aria-label="IP address or hostname" placeholder="IP or hostname, e.g. 192.168.1.50" autocapitalize="none" autocomplete="off" spellcheck="false">
           <button class="btn" data-act="fleetAdd">Add miner</button>
@@ -436,29 +532,19 @@ code{font-family:ui-monospace,monospace;font-size:.92em}
           <tbody id="fleetBody"></tbody>
         </table></div>
       </article>
-      <article class="card" id="poolBarsCard">
-        <h2>Hashrate by pool</h2>
-        <div id="poolBars"></div>
-      </article>
       <p class="hint">Your browser reads each miner directly, so every miner must be on this network. To update firmware, open that miner's own dashboard. Each board needs its own file.</p>
     </section>
 
     <!-- ── This miner ────────────────────────────────────────────────────── -->
     <section class="view" id="v-device">
       <div class="cols c3 live" id="devRows"></div>
-      <article class="card">
-        <div class="ph"><h2>Actions</h2></div>
-        <div class="act"><div><b>Settings</b><div class="sub">Pool, wallet, alerts and theme</div></div><button class="btn" data-act="cfg">Open settings</button></div>
-        <div class="act"><div><b>Firmware update</b><div class="sub" id="otaHint">Install a firmware.bin file from this browser</div></div><button class="btn" id="otaBtn" data-act="ota">Update firmware</button></div>
-        <div class="act"><div><b>Settings backup</b><div class="sub">Saves a JSON file. VPN keys are not included.</div></div><button class="btn" data-act="backup">Download backup</button></div>
-        <div class="act"><div><b>Restart</b><div class="sub">Mining stops for a few seconds</div></div><button class="btn" data-act="restart">Restart miner</button></div>
-        <div class="act"><div><b>Factory reset</b><div class="sub">Erases every setting, including WiFi and the password</div></div><button class="btn btn-d" data-act="reset">Factory reset</button></div>
-      </article>
+      <article class="card"><div class="ph"><h2 data-i="cog acc">Actions</h2></div><div class="qa"></div></article>
     </section>
 
     <!-- ── Pools ─────────────────────────────────────────────────────────── -->
     <section class="view" id="v-pools">
       <article class="card">
+        <div class="ph"><h2 data-i="server blu">Known pools</h2></div>
         <table class="st">
           <thead><tr><th>Pool</th><th class="hm">Address</th><th class="hm">Port</th><th class="hm">Worker stats</th><th>Status</th></tr></thead>
           <tbody id="poolBody"></tbody>
@@ -470,6 +556,7 @@ code{font-family:ui-monospace,monospace;font-size:.92em}
     <!-- ── Shares ────────────────────────────────────────────────────────── -->
     <section class="view" id="v-shares">
       <article class="card">
+        <div class="ph"><h2 data-i="coins pur">Recent shares</h2></div>
         <table class="st">
           <thead><tr><th>Time</th><th>Result</th><th>Best difficulty so far</th></tr></thead>
           <tbody id="sTbody"></tbody>
@@ -479,20 +566,19 @@ code{font-family:ui-monospace,monospace;font-size:.92em}
 
     <!-- ── Alerts ────────────────────────────────────────────────────────── -->
     <section class="view" id="v-alerts">
-      <article class="card live"><div class="ph"><h2>Right now</h2></div><div id="insList"></div></article>
-      <article class="card"><div class="ph"><h2>Earlier</h2></div><div id="alertList"></div></article>
+      <article class="card live"><div class="ph"><h2 data-i="bell gold">Right now</h2></div><div id="insList"></div></article>
+      <article class="card"><div class="ph"><h2 data-i="clock blu">Earlier</h2></div><div id="alertList"></div></article>
     </section>
 
     <!-- ── Logs ──────────────────────────────────────────────────────────── -->
     <section class="view" id="v-logs">
-      <article class="card"><div id="logList"></div></article>
+      <article class="card"><div class="ph"><h2 data-i="term acc">This page</h2></div><div id="logList"></div></article>
       <p class="hint">What this page has done since you opened it. It is cleared when you reload.</p>
     </section>
   </main>
 
   <footer class="ft">
     <span id="ftL">Waiting for the first reading</span>
-    <span id="verBadge"></span>
     <a href="https://buymeacoffee.com/sx8yfh9zrbs" target="_blank" rel="noopener">Buy me a coffee</a>
   </footer>
 </div>
@@ -630,9 +716,13 @@ var POOLS_FALLBACK=[
 ];
 var VIEWS={overview:'Overview',fleet:'Fleet',device:'This miner',pools:'Pools',shares:'Shares',alerts:'Alerts',logs:'Logs'};
 var RANGE_LBL={'1h':'hour','6h':'6 hours','24h':'24 hours','7d':'7 days','30d':'30 days'};
+var VIEW_SUB={overview:'Live view of this miner',fleet:'All miners on your network',device:'Hardware, network and maintenance',pools:'Choose where this miner works',shares:'Answers from the pool',alerts:'What needs your attention',logs:'What this page has done'};
 var OLD_VIEWS={workers:'device',stats:'overview'};   // bookmarks from earlier versions
 
 // ── Utils ───────────────────────────────────────────────────────────────────
+// Icon tile in one of the theme colours: ic('cpu','acc')
+function svg(n){return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+n+'"/></svg>';}
+function ic(n,c){return '<span class="ic" style="--k:var(--'+c+')">'+svg(n)+'</span>';}
 function el(id){return document.getElementById(id);}
 function set(id,v){var e=el(id);if(e)e.textContent=v;}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){
@@ -815,7 +905,7 @@ function nav(v){
     if(on)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');
   });
   document.querySelectorAll('.view').forEach(function(s){s.classList.toggle('on',s.id==='v-'+v);});
-  set('pgT',VIEWS[v]);
+  set('pgT',VIEWS[v]);set('pgS',VIEW_SUB[v]);
   document.title=(v==='overview'?'':VIEWS[v]+' - ')+'NerdMiner';
   menu(false);
   window.scrollTo(0,0);
@@ -858,8 +948,8 @@ function drawChart(svgId,wrapId,data,ids){
   var W=wrap.clientWidth||620,H=wrap.clientHeight||240;
   svg.setAttribute('viewBox','0 0 '+W+' '+H);
   var padL=40,padB=24,padT=10;
-  var cW=Math.max(10,W-padL),cH=Math.max(10,H-padB-padT);
-  var acc=cvar('--acc'),bd=cvar('--bd'),mt=cvar('--mt');
+  var cW=Math.max(10,W-padL-5),cH=Math.max(10,H-padB-padT);
+  var acc=cvar('--acc'),pur=cvar('--pur'),bd=cvar('--bd'),mt=cvar('--mt');
 
   if(!data||data.length<2){
     svg.innerHTML='<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" fill="'+mt+
@@ -873,12 +963,13 @@ function drawChart(svgId,wrapId,data,ids){
   var x=function(i){return padL+(i/(data.length-1))*cW;};
   var y=function(v){return padT+cH-(v/top)*cH;};
 
-  var g='';
+  var g='<defs><linearGradient id="cg" x2="0" y2="1"><stop stop-color="'+acc+'" stop-opacity=".42"/><stop offset="1" stop-color="'+acc+'" stop-opacity="0"/></linearGradient>'+
+    '<linearGradient id="sg" gradientUnits="userSpaceOnUse" x1="'+padL+'" x2="'+W+'"><stop stop-color="'+pur+'"/><stop offset="1" stop-color="'+acc+'"/></linearGradient></defs>';
   // horizontal grid + y labels
   for(var i=0;i<=4;i++){
     var gy=(padT+cH*i/4).toFixed(1), gv=top*(1-i/4);
     g+='<line x1="'+padL+'" x2="'+W+'" y1="'+gy+'" y2="'+gy+'" stroke="'+bd+
-       '" stroke-width="1"/>';
+       '" stroke-width="1" stroke-dasharray="3 5"/>';
     g+='<text x="'+(padL-8)+'" y="'+(+gy+4)+'" text-anchor="end" fill="'+mt+
        '" font-size="12">'+(gv>=1000?(gv/1000).toFixed(1)+'M':+gv.toFixed(1))+'</text>';
   }
@@ -892,11 +983,12 @@ function drawChart(svgId,wrapId,data,ids){
        x(j+1).toFixed(1)+','+y(p2).toFixed(1);
   }
   var base=padT+cH;
-  g+='<path d="'+p+'L'+x(data.length-1).toFixed(1)+','+base+'L'+padL+','+base+'Z" fill="'+acc+'" opacity=".12"/>';
-  g+='<path d="'+p+'" fill="none" stroke="'+acc+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  g+='<path d="'+p+'L'+x(data.length-1).toFixed(1)+','+base+'L'+padL+','+base+'Z" fill="url(#cg)"/>';
+  g+='<path d="'+p+'" fill="none" stroke="url(#sg)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  g+='<circle class="now" cx="'+(x(data.length-1)-1).toFixed(1)+'" cy="'+y(data[data.length-1]).toFixed(1)+'" r="4.5" fill="'+acc+'"/>';
   g+='<line id="'+svgId+'-hair" x1="0" x2="0" y1="'+padT+'" y2="'+base+'" stroke="'+acc+
      '" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>';
-  g+='<circle id="'+svgId+'-hd" r="4" fill="'+acc+'" stroke="'+cvar('--sf')+'" stroke-width="2" opacity="0"/>';
+  g+='<circle id="'+svgId+'-hd" r="4" fill="'+acc+'" stroke="'+cvar('--bg3')+'" stroke-width="2" opacity="0"/>';
 
   // x labels
   var s=seriesFor(range), step=s.step||300, n=data.length;
@@ -988,8 +1080,7 @@ function insights(){
   return out;
 }
 function issueRow(i){
-  return '<div class="ins-i" style="--c:var(--'+i.sev+')"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+
-    (i.sev==='grn'?'check':'warn')+'"/></svg><div><div class="ins-t">'+esc(i.t)+'</div><div class="ins-d">'+esc(i.d)+'</div></div></div>';
+  return '<div class="ins-i" style="--c:var(--'+i.sev+')">'+svg(i.sev==='grn'?'check':'warn')+'<div><div class="ins-t">'+esc(i.t)+'</div><div class="ins-d">'+esc(i.d)+'</div></div></div>';
 }
 var lastIssues=null;
 function renderInsights(){
@@ -1002,25 +1093,25 @@ function renderInsights(){
   el('insList').innerHTML=h||issueRow({sev:'grn',t:'Nothing needs attention',d:'The pool is connected, and memory and WiFi look good.'});
 }
 function health(sev,txt,sub){
-  el('healthDot').style.background='var(--'+sev+')';
+  el('healthDot').style.background=el('healthDot').style.color='var(--'+sev+')';
   set('healthTxt',txt);set('healthSub',sub);
 }
 
 // ── Activity feed ───────────────────────────────────────────────────────────
 var EV={
-  share_accepted:{i:'i-check',c:'var(--grn)',t:'Share accepted'},
-  share_rejected:{i:'i-x',c:'var(--red)',t:'Share rejected'},
-  pool_disconnect:{i:'i-warn',c:'var(--gold)',t:'Pool disconnected'},
-  pool_backup:{i:'i-warn',c:'var(--gold)',t:'Switched to the backup pool'},
-  pool_main:{i:'i-plug',c:'var(--grn)',t:'Back on the main pool'},
-  pool_connected:{i:'i-plug',c:'var(--grn)',t:'Pool connected'},
-  block:{i:'i-block',c:'var(--gold)',t:'Block found'},
-  info:{i:'i-act',c:'var(--acc)',t:'Event'}
+  share_accepted:{i:'check',c:'grn',t:'Share accepted'},
+  share_rejected:{i:'x',c:'red',t:'Share rejected'},
+  pool_disconnect:{i:'warn',c:'gold',t:'Pool disconnected'},
+  pool_backup:{i:'warn',c:'gold',t:'Switched to the backup pool'},
+  pool_main:{i:'plug',c:'grn',t:'Back on the main pool'},
+  pool_connected:{i:'plug',c:'grn',t:'Pool connected'},
+  block:{i:'block',c:'gold',t:'Block found'},
+  info:{i:'act',c:'acc',t:'Event'}
 };
 var LOG_CAP=100;
 function feedRow(e){
   var m=EV[e.kind]||EV.info;
-  return '<div class="fe"><svg class="i" style="color:'+m.c+'" viewBox="0 0 24 24" aria-hidden="true"><use href="#'+m.i+'"/></svg>'+
+  return '<div class="fe">'+ic(m.i,m.c)+
     '<div class="fe-b">'+esc(m.t)+(e.sub?'<div class="fe-d">'+esc(e.sub)+'</div>':'')+'</div>'+
     '<div class="fe-a">'+esc(ago(e.ts))+'</div></div>';
 }
@@ -1028,7 +1119,7 @@ function emptyState(title,sub){
   return '<div class="empty"><span class="et">'+esc(title)+'</span><span class="es">'+esc(sub)+'</span></div>';
 }
 function renderFeed(){
-  el('feed').innerHTML=alertLog.length?alertLog.slice(0,7).map(feedRow).join('')
+  el('feed').innerHTML=alertLog.length?alertLog.slice(0,6).map(feedRow).join('')
     :emptyState('No activity yet','Shares and pool changes appear here as they happen.');
 }
 function pushEvent(kind,sub){addEvent(kind,sub,Date.now()/1000);renderFeed();renderAlerts();}
@@ -1051,9 +1142,9 @@ function pushLog(msg,type){
 }
 function renderLogs(){
   var c=el('logList');if(!c)return;
-  var col={ok:'var(--grn)',err:'var(--red)',warn:'var(--gold)',inf:'var(--acc)'};
+  var col={ok:'grn',err:'red',warn:'gold',inf:'acc'};
   c.innerHTML=sysLog.map(function(l){
-    return '<div class="fe"><svg class="i" style="color:'+(col[l.type]||col.inf)+'" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-term"/></svg>'+
+    return '<div class="fe">'+ic('term',col[l.type]||'acc')+
       '<div class="fe-b">'+esc(l.msg)+'</div><div class="fe-a">'+esc(l.t)+'</div></div>';
   }).join('');
 }
@@ -1067,7 +1158,7 @@ function addShare(result,best,ts){
   }
   el('sTbody').innerHTML=shareLog.length?shareLog.map(function(s){
     return '<tr><td>'+esc(when(s.ts))+'</td><td class="'+(s.r==='accepted'?'pa':'pj')+'">'+
-      (s.r==='accepted'?'Accepted':'Rejected')+'</td><td>'+esc(s.d)+'</td></tr>';
+      (s.r==='accepted'?'Accepted':'Rejected')+'</td><td class="vb">'+esc(s.d)+'</td></tr>';
   }).join(''):'<tr><td colspan="3">'+emptyState('No shares yet','A share appears here when the pool answers it.')+'</td></tr>';
 }
 
@@ -1080,13 +1171,15 @@ function renderPoolBars(){
     var k=r.d.pool_url||'No pool set',v=r.d.hashrate_khs||0;
     by[k]=(by[k]||0)+v;tot+=v;
   });
-  var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a];});
+  var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a];}),off=0,g='',cols=['acc','pur','gold','blu','grn'];
   el('poolBarsCard').style.display=keys.length?'':'none';
-  el('poolBars').innerHTML=keys.map(function(k){
-    var p=tot?Math.round(by[k]/tot*100):0;
-    return '<div class="pb"><div class="pb-h"><span>'+esc(k)+'</span><span>'+fmtH(by[k])+' ('+p+'%)</span></div>'+
-      '<div class="pt"><div class="pf" style="width:'+p+'%"></div></div></div>';
+  el('poolBars').innerHTML=keys.map(function(k,i){
+    var f=tot?by[k]/tot:0,c='var(--'+cols[i%5]+')',L=106.8,n=Math.max(0,f*L-(keys.length>1?1:0));
+    g+='<circle cx="21" cy="21" r="17" style="stroke:'+c+'" stroke-dasharray="'+n+' '+(L-n)+'" stroke-dashoffset="'+(-off)+'"/>';
+    off+=f*L;
+    return '<div style="--k:'+c+'"><i></i><span>'+esc(k)+'</span><b>'+Math.round(f*100)+'%</b><span class="sub" style="flex:none;min-width:80px;text-align:right">'+fmtH(by[k])+'</span></div>';
   }).join('');
+  el('donut').innerHTML=g;set('dnN',keys.length);set('dnL',keys.length===1?'pool':'pools');
 }
 function renderPools(){
   var list=knownPools.slice(),i=activePool.lastIndexOf(':');
@@ -1103,25 +1196,31 @@ function renderPools(){
 function renderDevice(){
   if(!lastStatus)return;
   var d=lastStatus,s=lastSys||{},used=d.total_heap?Math.round((1-d.free_heap/d.total_heap)*100)+'% of '+fmtB(d.total_heap):'—';
-  function card(t,rows){
-    return '<article class="card"><div class="ph"><h2>'+t+'</h2></div>'+rows.map(function(r){
+  function card(t,i,c,rows){
+    return '<article class="card"><div class="ph"><h2>'+ic(i,c)+t+'</h2></div>'+rows.map(function(r){
       return '<div class="pr"><span class="pr-k">'+r[0]+'</span><span class="pr-v">'+esc(r[1]||'—')+'</span></div>';}).join('')+'</article>';
   }
-  el('devRows').innerHTML=card('Hardware',[
+  el('devRows').innerHTML=card('Hardware','cpu','acc',[
       ['Board',d.board||d.chip],
       ['Chip',(s.chip_model||d.chip||'')+(s.cpu_freq_mhz?', '+s.cpu_freq_mhz+' MHz':'')],
       ['Flash size',s.flash_size&&fmtB(s.flash_size)],
       ['Memory used',used]].concat(hasTemp?[['Chip temperature',d.temp_c.toFixed(1)+' °C']]:[],[
       ['Firmware',d.firmware]]))+
-    card('Network',[
+    card('Network','wifi','grn',[
       ['Name',d.hostname],['IP address',d.ip],['WiFi network',d.wifi_ssid],
       ['Signal',(d.wifi_rssi||0)+' dBm, '+rssiQual(d.wifi_rssi||-100)[0].toLowerCase()],
       ['VPN',d.wg_enabled?({up:'Connected',connecting:'Connecting',failed:'Failed'}[d.wg_state]||d.wg_state):'Off'],
       ['Response time',latency==null?'':latency+' ms']])+
-    card('Mining',[
+    card('Mining','act','pur',[
       ['Hashes tried',fmtN(d.total_mhashes)+' million'],['Jobs from pool',fmtN(d.templates)],
       ['32-bit shares',fmtN(d.shares)],['Best difficulty',fmtD(d.best_diff)],
       ['Blocks found',fmtN(d.valids)],['Uptime',fmtUp(d.uptime||0)]]);
+}
+// 0 to 100: pool 45, VPN 10, WiFi, memory and recent shares 15 each.
+function healthScore(d){
+  var r=d.wifi_rssi||-100,m=d.total_heap?d.free_heap/d.total_heap:0,n=accepted+rejected,p=n?rejected/n:0;
+  return (d.pool_connected&&d.pool_subscribed?45:0)+(!d.wg_enabled||d.wg_state==='up'?10:d.wg_state==='connecting'?5:0)+
+    (r>=-67?15:r>=-75?10:3)+(m>=.35?15:m>=.25?11:m>=.15?7:2)+(n<5||p<=.02?15:p<=.05?12:p<=.1?8:0);
 }
 function rssiQual(r){
   if(r>=-55)return ['Excellent'];
@@ -1143,7 +1242,13 @@ function applyStatus(d){
   set('kHash',fmtHn(khs));set('kHashU',fmtHu(khs));
   set('kUp',fmtUp(d.uptime||0));set('kUpS2','since '+when(Date.now()/1000-(d.uptime||0)));
   set('kAcc',fmtN(d.shares));set('kBlk',fmtN(d.valids));
-  if(hasTemp){set('kTemp',d.temp_c.toFixed(1)+' °C');set('kTempS',d.temp_c>=75?'too hot':d.temp_c>=65?'warm':'normal');}
+  if(hasTemp){set('kTemp',d.temp_c.toFixed(1)+' °C');set('kTempS',d.temp_c>=75?'too hot':d.temp_c>=65?'warm':'normal for this chip');}
+  var fh=d.free_heap||0,th=d.total_heap||1,hp=healthScore(d),hc='var(--'+(hp>=80?'grn':hp>=55?'gold':'red')+')';
+  set('kHeap',fmtB(fh));set('kHeapS',Math.round(fh/th*100)+'% of '+fmtB(th));
+  set('hMem',Math.round(100-fh/th*100)+'%');el('hMemB').style.width=100-fh/th*100+'%';
+  set('gNum',hp+'%');el('gNum').style.color=hc;
+  var ga=el('gArc').style;ga.stroke=ga.color=hc;ga.strokeDashoffset=106.8*(1-hp/100);
+  set('hTpl',fmtN(d.templates));set('hIp',d.ip||'—');set('hLat',latency==null?'—':latency+' ms');
 
   // events — the read-and-clear latches. Lossy by construction: another open
   // tab that polls first consumes them. /api/events fixes this when present.
@@ -1154,12 +1259,14 @@ function applyStatus(d){
   }
 
   var tot=accepted+rejected;
-  set('kRate',tot?(accepted/tot*100).toFixed(rejected?1:0)+'%':'—');
-  set('kRateS',tot?(rejected?rejected+' of the last '+tot+' rejected':'last '+tot+', none rejected'):'no recent shares');
-  set('verBadge','Firmware '+(d.firmware||'unknown'));
+  set('kRej',rejected);set('kRejS',tot?'of the last '+tot+' shares':'no recent shares');
+  set('kAccS',tot?(accepted/tot*100).toFixed(rejected?1:0)+'% accepted lately':'difficulty 1 or higher');
+  set('verBadge',d.firmware||'unknown');
   set('otaV',d.firmware||'unknown');set('otaB',d.board||d.chip||'this board');
-  el('otaBtn').disabled=d.ota===false;
-  if(d.ota===false)set('otaHint','This board can only be updated over USB');
+  document.querySelectorAll('.ab[data-act=ota]').forEach(function(b){
+    b.disabled=d.ota===false;
+    if(d.ota===false)b.querySelector('.sub').textContent='Only over USB on this board';
+  });
 
   var ok=d.pool_connected&&d.pool_subscribed;
   conn(ok?'ok':'err',ok?'Mining':'No pool');
@@ -1176,9 +1283,10 @@ function applyStatus(d){
       vb.className='badge '+(st==='up'?'b-vpn':st==='connecting'?'b-warn':'b-err');
       set('vpnSt',' '+(tt[st]||st));
     }else vb.style.display='none';
+    set('hVpn',d.wg_enabled?{up:'On',connecting:'Connecting',failed:'Failed'}[st]||st:'Off');
   }
 
-  set('ppUrl',(d.pool_url||'—')+(d.pool_port?':'+d.pool_port:''));
+  set('ppName',d.pool_url||'No pool set');set('ppUrl',(d.pool_url||'—')+(d.pool_port?':'+d.pool_port:''));
   el('ppSt').className='badge b-'+(ok?'ok':'err');set('ppSt',ok?'Connected':'Disconnected');
   set('ppLs',lastShare?ago(lastShare):'none seen yet');set('ppDf',fmtD(d.best_diff));
   // Stratum user is "<wallet>.<worker>".
@@ -1217,7 +1325,10 @@ function trend(){
   m=m>55?'hour':m+' minutes';
   set('kHashD',Math.abs(p)<2?'Steady over the last '+m:(p>0?'Up ':'Down ')+Math.abs(p).toFixed(0)+'% in the last '+m);
 }
-function applySystem(d){lastSys=d;if(currentView==='device')renderDevice();}
+function applySystem(d){
+  lastSys=d;
+  set('hChip',d.chip_model||d.chip||'—');set('hCpu',d.cpu_freq_mhz?d.cpu_freq_mhz+' MHz':'chip');set('hFlash',d.flash_size?fmtB(d.flash_size):'—');
+  if(currentView==='device')renderDevice();}
 function updateFooter(){
   if(!lastTs)return;
   set('ftL','Updated '+ago(lastTs.getTime()/1000));
@@ -1336,7 +1447,7 @@ function renderFleet(){
   if(!fleet.length){
     body.innerHTML='<tr><td colspan="9">'+emptyState('No miners yet',
       'Scan your network, or add a miner by its IP address.')+'</td></tr>';
-    set('flOnline','0');set('flHash',fmtH(0));set('flShares','0');
+    set('flOnline','0');set('flOf','');set('flHash',fmtH(0));set('flShares','0');
     renderPoolBars();
     return;
   }
@@ -1356,7 +1467,7 @@ function renderFleet(){
         '<span class="sub'+(res.self?'':' po')+'">'+(res.self?'This miner':esc(d.ip||host))+'</span></td>'+
         '<td class="hm">'+esc(d.ip||host)+'</td>'+
         '<td class="'+(ok?'pa':'pj')+'">'+(ok?'Mining':'No pool')+'</td>'+
-        '<td>'+fmtH(khs)+'</td><td class="hm">'+fmtN(d.shares)+'</td><td class="hm">'+fmtD(d.best_diff)+'</td>'+
+        '<td>'+fmtH(khs)+'</td><td class="hm">'+fmtN(d.shares)+'</td><td class="hm vb">'+fmtD(d.best_diff)+'</td>'+
         '<td class="hm">'+fmtUp(d.uptime||0)+'</td>'+
         '<td class="hm">'+esc(d.firmware||b||'—')+(old?'<span class="sub">differs from this miner</span>':'')+'</td>'+rm+'</tr>';
     }
@@ -1364,7 +1475,7 @@ function renderFleet(){
       '<td>—</td><td class="hm">—</td><td class="hm">—</td><td class="hm">—</td><td class="hm">—</td>'+rm+'</tr>';
   }).join('');
 
-  set('flOnline',String(online));set('flHash',fmtH(totHash));set('flShares',fmtN(totShares));
+  set('flOnline',String(online));set('flOf','of '+fleet.length+(fleet.length===1?' miner':' miners'));set('flHash',fmtH(totHash));set('flShares',fmtN(totShares));
   renderPoolBars();
 }
 function fleetRemove(host){
@@ -1742,7 +1853,7 @@ function closeDd(){dd(false);}
 function menu(on){
   document.body.classList.toggle('nav-open',on);
   el('btnMenu').setAttribute('aria-expanded',on);
-  if(on)el('sbNav').firstElementChild.focus();
+  if(on)el('sbNav').querySelector('a').focus();
 }
 el('btnTheme').addEventListener('click',function(e){e.stopPropagation();dd(!el('ddTheme').classList.contains('open'));});
 document.addEventListener('click',function(e){if(!el('ddTheme').contains(e.target))closeDd();});
@@ -1761,6 +1872,19 @@ window.addEventListener('resize',function(){clearTimeout(rTmr);rTmr=setTimeout(r
 bindTip('hrSvg','chartWrap','tip','tipV','tipT');
 
 window.addEventListener('hashchange',function(){if(location.hash!=='#main')nav(location.hash.slice(1));});
+
+// ── Static icons and the action tiles, which appear on two pages ────────────
+document.querySelectorAll('[data-i]').forEach(function(e){
+  var a=e.dataset.i.split(' ');
+  if(e.className==='kh'){e.parentNode.style.setProperty('--k','var(--'+a[1]+')');e.insertAdjacentHTML('afterbegin',svg(a[0]));}
+  else e.insertAdjacentHTML('afterbegin',ic(a[0],a[1]));
+});
+document.querySelectorAll('.qa').forEach(function(q){
+  q.innerHTML=[['cfg','cog','acc','Settings','Pool, wallet, alerts, VPN'],['ota','upload','pur','Update firmware','Upload a .bin file'],
+    ['test','plug','grn','Test pool','Check the connection'],['backup','db','gold','Back up settings','JSON file, without VPN keys'],
+    ['restart','refresh','blu','Restart miner','Stops for a few seconds'],['reset','trash','red','Factory reset','Erases everything, WiFi too']].map(function(a){
+    return '<button class="ab" data-act="'+a[0]+'" style="--k:var(--'+a[2]+')">'+ic(a[1],a[2])+'<span>'+a[3]+'<span class="sub">'+a[4]+'</span></span></button>';}).join('');
+});
 
 // ── Boot ────────────────────────────────────────────────────────────────────
 setTheme(currentTheme());
