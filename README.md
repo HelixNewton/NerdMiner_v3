@@ -67,11 +67,14 @@ Five built-in **themes** re-skin the whole dashboard instantly (here: **Cyber Ma
 
 > **Fleet polling:** the Fleet view fetches each miner's `/api/status` directly from your browser (CORS is enabled), so all miners must be on the same network you're browsing from. The miner list is persisted on the device itself (`/api/fleet`), so every browser that opens a miner's dashboard sees the same fleet; `localStorage` is only used as a local cache for instant paint.
 
-> **OTA partition requirement:** `/api/ota` needs a partition table with two app slots. **All six web-UI environments now have them**, so every dashboard-capable board is OTA-updatable:
+> **OTA partition requirement:** `/api/ota` needs a partition table with two app slots. **All nine web-UI environments now have them**, so every dashboard-capable board is OTA-updatable:
 >
 > | Environment | Flash | Partition table | App slot |
 > |---|---|---|---|
 > | `ESP32-devKitv1` | 4 MB | `partitions/nerdminer_ota_4MB.csv` | 1984 KB |
+> | `ESP32-2432S028R` | 4 MB | `partitions/nerdminer_ota_4MB.csv` | 1984 KB |
+> | `ESP32_2432S028_2USB` | 4 MB | `partitions/nerdminer_ota_4MB.csv` | 1984 KB |
+> | `ESP32-2432S024` | 4 MB | `partitions/nerdminer_ota_4MB.csv` | 1984 KB |
 > | `NerdminerV2` | 8 MB | `default_8MB.csv` | 3264 KB |
 > | `ESP32-S3-devKitv1` | 8 MB | `default_8MB.csv` | 3264 KB |
 > | `esp32-s3-devkitc1-n32r8` | 8 MB | `default_8MB.csv` | 3264 KB |
@@ -85,6 +88,8 @@ Five built-in **themes** re-skin the whole dashboard instantly (here: **Cyber Ma
 > A board on a single-slot table such as `huge_app.csv` is detected at runtime and **refuses** the update rather than erasing the running firmware: `/api/status` reports `"ota": false` and the dashboard hides the option.
 >
 > Switching a board from `huge_app.csv` relocates SPIFFS, so the **first** flash with the new table must go over USB. `nvs` sits at `0x9000` in every table, so **WiFi credentials survive**. Everything in SPIFFS does not: `config.json` (pool, wallet, pool password, alert webhook, WireGuard, timezone, brightness, and the *save stats to NVS* toggle) and the separate `fleet.json` host list are both erased, so re-enter those settings and re-add your miners in the Fleet view. OTA works from then on.
+>
+> **ESP32-2432S028R, 2432S028 (2 USB) and 2432S024 owners:** firmware built before these boards got two app slots needs that one USB flash. Flash without erasing the chip to keep the WiFi login.
 
 ### WireGuard VPN
 
@@ -331,6 +336,7 @@ With the USB-C port to the right:
 - Current project was adapted to work with PlatformIO
 - Current project works with ESP32-S3 and ESP32-wroom.
 - Partition scheme: boards with the web dashboard use a **two-app-slot** table (`partitions/nerdminer_ota_4MB.csv`, `default_8MB.csv` or `default_16MB.csv`) so `/api/ota` works — see [the OTA partition requirement](#fleet-view). Only display-only boards without the dashboard may use the single-slot `huge_app.csv`
+- Screen artwork for the ESP32-2432S024/S028 boards is packed at build time by `pack_screen_images.py` so the firmware fits those slots. Edit the images in `src/media/`; the build repacks them
 - All libraries needed shown on platform.ini
 
 ### Job done
