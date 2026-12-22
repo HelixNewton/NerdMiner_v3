@@ -242,7 +242,7 @@ if [[ "$METHOD" == "1" ]] && env_supports_vpn "$PIO_ENV"; then
   hdr "WireGuard VPN (optional):"
   echo "  Full-tunnel VPN client — reach this miner remotely and encrypt its"
   echo "  pool traffic. Configure the keys later in the dashboard Settings."
-  echo -e "  ${YEL}Note:${RST} also build with an API token (WEBUI_AUTH_TOKEN) for a VPN unit."
+  echo -e "  ${YEL}Note:${RST} set a dashboard password after flashing a VPN unit."
   echo
   read -rp "Enable WireGuard VPN in this build? [y/N]: " WG_ANS
   if [[ "$WG_ANS" =~ ^[Yy] ]]; then

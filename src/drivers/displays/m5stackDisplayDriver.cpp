@@ -8,6 +8,7 @@
 
 #include "Free_Fonts.h"
 #include "monitor.h"
+#include "mining.h"
 #include "drivers/storage/storage.h"
 #include "wManager.h"
 
@@ -77,7 +78,7 @@ void m5stackDisplay_NoScreen(unsigned long mElapsed)
   M5.Lcd.print("Valid blocks  : "); M5.Lcd.setTextColor(RED); M5.Lcd.println(data.valids); M5.Lcd.setTextColor(WHITE);
   M5.Lcd.println("");
   M5.Lcd.drawLine(0,200,320,200,GREENYELLOW);
-  M5.Lcd.print("Pool: "); M5.Lcd.setTextColor(GREENYELLOW); M5.Lcd.print(Settings.PoolAddress); M5.Lcd.print(":"); M5.Lcd.println(Settings.PoolPort); M5.Lcd.setTextColor(WHITE);
+  M5.Lcd.print("Pool: "); M5.Lcd.setTextColor(GREENYELLOW); M5.Lcd.print(activePoolAddress()); M5.Lcd.print(":"); M5.Lcd.println(activePoolPort()); M5.Lcd.setTextColor(WHITE);
   M5.Lcd.print("IP  : "); M5.Lcd.setTextColor(GREENYELLOW); M5.Lcd.println(WiFi.localIP()); M5.Lcd.setTextColor(WHITE);
   M5.Lcd.println("");
 }

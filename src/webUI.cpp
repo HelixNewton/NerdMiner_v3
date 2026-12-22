@@ -21,6 +21,9 @@
 #include "alerts.h"
 #include "version.h"
 #include "timeconst.h"
+#include "webSecurity.h"
+#include "wManager.h"
+#include <esp_system.h>
 
 // ── Extern mining globals ────────────────────────────────────────────────
 extern uint32_t templates;
@@ -89,7 +92,8 @@ static void historySample() {
 // can page with ?since=<epoch>.
 struct WebEvent { uint32_t t; uint8_t kind; float diff; };
 static const uint8_t   EVR_CAP = 48;
-static const char* const EVR_KIND[] = { "", "share_accepted", "share_rejected", "pool_disconnect" };
+static const char* const EVR_KIND[] = { "", "share_accepted", "share_rejected",
+                                         "pool_disconnect", "pool_backup", "pool_main" };
 static WebEvent  evrBuf[EVR_CAP];
 static uint8_t   evrHead  = 0;   // next write index
 static uint8_t   evrCount = 0;
@@ -120,7 +124,7 @@ static void pushWebEvent(uint8_t kind) {
     // filter drops those rather than emit a 1970 timestamp the feed would
     // render as garbage.
     uint32_t now = webuiClockReady() ? (uint32_t)time(nullptr) : 0;
-    float d = (float)best_diff;
+    float d = (kind <= 2) ? (float)best_diff : 0.0f;   // only shares carry a difficulty
     portENTER_CRITICAL(&evrMux);
     evrBuf[evrHead].t = now;
     evrBuf[evrHead].kind = kind;
@@ -145,37 +149,112 @@ static bool otaCapable() {
 }
 
 // ── Auth helpers ──────────────────────────────────────────────────────────
-// authOk: header check only, sends nothing. Usable from upload callbacks,
-// which run before the response phase.
-static bool authOk() {
-#ifdef WEBUI_AUTH_TOKEN
-    const String token = String(WEBUI_AUTH_TOKEN);
-    if (!token.isEmpty()) {
-        if (httpServer.hasHeader("X-API-Token") &&
-            httpServer.header("X-API-Token") == token) return true;
-        if (httpServer.hasHeader("Authorization")) {
-            String auth = httpServer.header("Authorization");
-            if (auth.startsWith("Bearer ") && auth.substring(7) == token) return true;
-        }
-        return false;
+// Two credentials can unlock the API: the dashboard password, set by the owner
+// on the device, and the optional WEBUI_AUTH_TOKEN compiled into the firmware.
+static bool authEnabled() {
+    return Settings.webPassHash.length() > 0 || WEBUI_AUTH_TOKEN[0] != '\0';
+}
+
+// Last password that verified, so routine polling does not hash every time.
+static String verifiedPass;
+
+// After a few wrong passwords, only one guess per interval is looked at.
+static const uint8_t       AUTH_FREE_TRIES  = 5;
+static const unsigned long AUTH_THROTTLE_MS = 3000;
+static uint8_t       authFailures  = 0;
+static unsigned long authLastCheck = 0;
+
+enum AuthResult : uint8_t { AUTH_OK, AUTH_MISSING, AUTH_WRONG, AUTH_THROTTLED };
+
+static AuthResult authCheck() {
+    if (!authEnabled()) return AUTH_OK;
+    String cred = httpServer.header("X-API-Token");
+    if (cred.isEmpty()) {
+        String auth = httpServer.header("Authorization");
+        if (auth.startsWith("Bearer ")) cred = auth.substring(7);
     }
-#endif
+    if (cred.isEmpty()) return AUTH_MISSING;
+
+    if (verifiedPass.length() && constTimeEquals(cred.c_str(), verifiedPass.c_str())) return AUTH_OK;
+
+    if (authFailures >= AUTH_FREE_TRIES && millis() - authLastCheck < AUTH_THROTTLE_MS)
+        return AUTH_THROTTLED;
+    authLastCheck = millis();
+
+    if (WEBUI_AUTH_TOKEN[0] != '\0' && constTimeEquals(cred.c_str(), WEBUI_AUTH_TOKEN)) {
+        authFailures = 0;
+        return AUTH_OK;
+    }
+    if (webPassVerify(cred.c_str(), Settings.webPassHash.c_str())) {
+        verifiedPass = cred;
+        authFailures = 0;
+        return AUTH_OK;
+    }
+    if (authFailures < 255) authFailures++;
+    return AUTH_WRONG;
+}
+
+bool webui_set_password(const char* pass) {
+    if (!pass) return false;
+    if (pass[0] == '\0') {
+        Settings.webPassHash = "";
+        verifiedPass = "";
+        return true;
+    }
+    if (!webPassValid(pass)) return false;
+    uint8_t salt[WEB_PASS_SALT_BYTES];
+    esp_fill_random(salt, sizeof(salt));
+    char hash[WEB_PASS_HASH_LEN];
+    if (!webPassHash(pass, salt, hash)) return false;
+    Settings.webPassHash = hash;
+    verifiedPass = "";
     return true;
 }
 
-static bool checkAuth() {
-    if (authOk()) return true;
-    httpServer.send(401, "application/json",
-        "{\"success\":false,\"error\":\"Unauthorized\"}");
-    return false;
+// ── Cross-site protection ─────────────────────────────────────────────────
+static bool originOk() {
+    return webRequestAllowed(httpServer.header("Origin").c_str(),
+                             httpServer.hostHeader().c_str(), authEnabled());
 }
 
-// ── CORS headers ─────────────────────────────────────────────────────────
+// Other miners' dashboards on the LAN may read responses (Fleet view); pages
+// from anywhere else may not.
 static void addCors() {
-    httpServer.sendHeader("Access-Control-Allow-Origin",  "*");
+    String origin = httpServer.header("Origin");
+    httpServer.sendHeader("Vary", "Origin");
+    if (!webOriginIsLan(origin.c_str())) return;
+    httpServer.sendHeader("Access-Control-Allow-Origin",  origin);
     httpServer.sendHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
     httpServer.sendHeader("Access-Control-Allow-Headers",
                           "Content-Type,X-API-Token,Authorization");
+}
+
+// First line of every API handler. False = a refusal was already sent.
+static bool beginApi() {
+    addCors();
+    if (originOk()) return true;
+    httpServer.send(403, "application/json",
+        "{\"success\":false,\"error\":\"Blocked: open the dashboard by its IP address, or set a dashboard password\"}");
+    return false;
+}
+
+static bool checkAuth() {
+    switch (authCheck()) {
+    case AUTH_OK:
+        return true;
+    case AUTH_THROTTLED:
+        httpServer.send(429, "application/json",
+            "{\"success\":false,\"error\":\"Too many wrong passwords, wait a few seconds\"}");
+        return false;
+    case AUTH_WRONG:
+        httpServer.send(401, "application/json",
+            "{\"success\":false,\"error\":\"Wrong password\"}");
+        return false;
+    default:
+        httpServer.send(401, "application/json",
+            "{\"success\":false,\"error\":\"Password required\"}");
+        return false;
+    }
 }
 
 // ── Uptime formatter ─────────────────────────────────────────────────────
@@ -204,7 +283,7 @@ static void handleRoot() {
 
 // ── GET /api/status ────────────────────────────────────────────────────────
 static void handleApiStatus() {
-    addCors();
+    if (!beginApi()) return;
 
     // Snapshot volatile values once
     uint32_t mh  = Mhashes;
@@ -218,7 +297,7 @@ static void handleApiStatus() {
     bool     sub = getMinerSubscribed();
     bool     wok = (WiFi.status() == WL_CONNECTED);
 
-    StaticJsonDocument<1024> doc;
+    StaticJsonDocument<1536> doc;
     doc["hashrate_khs"]  = elk;
     doc["total_mhashes"] = mh;
     doc["shares"]        = sh;
@@ -244,9 +323,15 @@ static void handleApiStatus() {
     doc["temp_c"]        = temperatureRead();
 #endif
     doc["ip"]            = wok ? WiFi.localIP().toString() : String("0.0.0.0");
-    doc["pool_url"]      = Settings.PoolAddress;
-    doc["pool_port"]     = Settings.PoolPort;
-    doc["wallet"]        = String(Settings.BtcWallet);
+    doc["pool_url"]      = activePoolAddress();   // the pool in use right now
+    doc["pool_port"]     = activePoolPort();
+    doc["pool_backup"]   = isOnBackupPool();
+    // Statistics stay readable without the password (other miners' Fleet views
+    // poll them); the wallet address does not.
+    bool authed = (authCheck() == AUTH_OK);
+    doc["auth_required"] = authEnabled();
+    doc["authed"]        = authed;
+    if (authed) doc["wallet"] = String(Settings.BtcWallet);
     doc["firmware"]      = CURRENT_VERSION;
     doc["build"]         = BUILD_VERSION;
     doc["chip"]          = ESP.getChipModel();
@@ -289,7 +374,7 @@ static void handleApiStatus() {
 
 // ── GET /api/system ────────────────────────────────────────────────────────
 static void handleApiSystem() {
-    addCors();
+    if (!beginApi()) return;
 
     StaticJsonDocument<512> doc;
     doc["firmware"]       = CURRENT_VERSION;
@@ -332,10 +417,10 @@ static void handleApiSystem() {
 
 // ── GET /api/config ────────────────────────────────────────────────────────
 static void handleApiConfigGet() {
-    addCors();
+    if (!beginApi()) return;
     if (!checkAuth()) return;
 
-    StaticJsonDocument<1024> doc;  // 1024: wallet + WG endpoint/keys/psk flag + alert URL
+    DynamicJsonDocument doc(1536);  // wallet, both pools, WG endpoint/key, alert URL
     doc["pool_url"]   = Settings.PoolAddress;
     doc["pool_port"]  = Settings.PoolPort;
     doc["wallet"]     = String(Settings.BtcWallet);
@@ -344,6 +429,10 @@ static void handleApiConfigGet() {
     doc["save_stats"] = Settings.saveStats;
     doc["alert_url"]     = Settings.alertUrl;
     doc["alert_service"] = Settings.alertService;
+    doc["backup_pool_url"]  = Settings.BackupPoolAddress;
+    doc["backup_pool_port"] = Settings.BackupPoolPort;
+    // The password itself is write-only (POST /api/password)
+    doc["has_password"]  = (Settings.webPassHash.length() > 0);
 #ifdef ENABLE_WIREGUARD
     // WireGuard — public/endpoint fields are returned; the private and
     // preshared keys are write-only and never leave the device, only whether
@@ -366,7 +455,7 @@ static void handleApiConfigGet() {
 
 // ── GET /api/pools — known-pool registry for the dashboard switcher ─────────
 static void handleApiPools() {
-    addCors();
+    if (!beginApi()) return;
     size_t n = 0;
     const PoolDefinition* reg = getPoolRegistry(&n);
 
@@ -421,13 +510,13 @@ static bool isValidFleetHost(const String& h) {
 }
 
 static void handleApiFleetGet() {
-    addCors();
+    if (!beginApi()) return;
     if (!checkAuth()) return;
     httpServer.send(200, "application/json", nvMem.loadFleetHosts());
 }
 
 static void handleApiFleetPost() {
-    addCors();
+    if (!beginApi()) return;
     if (!checkAuth()) return;
 
     String body = httpServer.arg("plain");
@@ -528,7 +617,7 @@ static void handleApiFleetPost() {
 // returns them, so the dashboard doesn't have to brute-force sweep the /24.
 // MDNS.queryService blocks ~2-3s, which is fine on the webui task.
 static void handleApiDiscover() {
-    addCors();
+    if (!beginApi()) return;
     if (!checkAuth()) return;
     int n = MDNS.queryService("nerdminer", "tcp");
     String out = "[";
@@ -547,7 +636,7 @@ static void handleApiDiscover() {
 
 // ── POST /api/config ───────────────────────────────────────────────────────
 static void handleApiConfigPost() {
-    addCors();
+    if (!beginApi()) return;
     if (!checkAuth()) return;
 
     unsigned long now = millis();
@@ -564,7 +653,7 @@ static void handleApiConfigPost() {
         return;
     }
 
-    StaticJsonDocument<1536> doc;  // 1536: pool+wallet, WG keys/endpoint/psk, alert URL
+    DynamicJsonDocument doc(2560);  // both pools, wallet, WG keys/endpoint/psk, alert URL
     DeserializationError err = deserializeJson(doc, body);
     if (err) {
         httpServer.send(400, "application/json",
@@ -589,6 +678,18 @@ static void handleApiConfigPost() {
         return;
     }
 
+    // Longer values would not survive being saved and loaded again
+    String backupUrl = doc["backup_pool_url"] | "";
+    backupUrl.trim();
+    String poolPass = doc["pool_pass"] | "";
+    if (poolUrl.length() > 80 || backupUrl.length() > 80
+            || wallet.length() >= sizeof(Settings.BtcWallet)
+            || poolPass.length() >= sizeof(Settings.PoolPassword)) {
+        httpServer.send(400, "application/json",
+            "{\"success\":false,\"error\":\"Pool address, wallet or pool password is too long\"}");
+        return;
+    }
+
     // Basic wallet validation: must be at least 26 chars and not default
     if (wallet.length() < 26 || wallet == DEFAULT_WALLETID) {
         httpServer.send(400, "application/json",
@@ -601,9 +702,13 @@ static void handleApiConfigPost() {
     Settings.PoolPort     = doc.containsKey("pool_port")
                               ? (int)doc["pool_port"] : Settings.PoolPort;
     if (doc.containsKey("pool_pass"))
-        strncpy(Settings.PoolPassword, doc["pool_pass"].as<const char*>(),
-                sizeof(Settings.PoolPassword) - 1);
-    strncpy(Settings.BtcWallet, wallet.c_str(), sizeof(Settings.BtcWallet) - 1);
+        strlcpy(Settings.PoolPassword, poolPass.c_str(), sizeof(Settings.PoolPassword));
+    strlcpy(Settings.BtcWallet, wallet.c_str(), sizeof(Settings.BtcWallet));
+    if (doc.containsKey("backup_pool_url")) {
+        Settings.BackupPoolAddress = backupUrl;
+        int bp = doc["backup_pool_port"] | DEFAULT_BACKUP_POOLPORT;
+        Settings.BackupPoolPort = (bp < 1 || bp > 65535) ? DEFAULT_BACKUP_POOLPORT : bp;
+    }
     if (doc.containsKey("timezone"))
         Settings.Timezone = (int)doc["timezone"];
     if (doc.containsKey("save_stats"))
@@ -694,9 +799,36 @@ static void handleApiConfigPost() {
     }
 }
 
+// ── POST /api/password — set, change or remove the dashboard password ──────
+// Body {"password":"new"}; "" removes it. When one is already set, the request
+// must be authorized with it like any other. Takes effect without a restart.
+static void handleApiPassword() {
+    if (!beginApi() || !checkAuth()) return;
+
+    StaticJsonDocument<256> doc;
+    if (deserializeJson(doc, httpServer.arg("plain")) || !doc["password"].is<const char*>()) {
+        httpServer.send(400, "application/json",
+            "{\"success\":false,\"error\":\"Expected a password\"}");
+        return;
+    }
+    String previous = Settings.webPassHash;
+    if (!webui_set_password(doc["password"].as<const char*>())) {
+        httpServer.send(400, "application/json",
+            "{\"success\":false,\"error\":\"Use 8 to 64 plain letters, digits or symbols\"}");
+        return;
+    }
+    if (!nvMem.saveConfig(&Settings)) {
+        Settings.webPassHash = previous;
+        httpServer.send(500, "application/json",
+            "{\"success\":false,\"error\":\"Failed to save the password\"}");
+        return;
+    }
+    httpServer.send(200, "application/json", "{\"success\":true}");
+}
+
 // ── POST /api/restart ──────────────────────────────────────────────────────
 static void handleApiRestart() {
-    addCors();
+    if (!beginApi()) return;
     if (!checkAuth()) return;
     httpServer.send(200, "application/json", "{\"success\":true}");
     vTaskDelay(500 / portTICK_PERIOD_MS);
@@ -705,20 +837,15 @@ static void handleApiRestart() {
 
 // ── POST /api/reset ────────────────────────────────────────────────────────
 static void handleApiReset() {
-    addCors();
+    if (!beginApi()) return;
     if (!checkAuth()) return;
     httpServer.send(200, "application/json", "{\"success\":true}");
-    // Delegate to the existing reset function declared in wManager.h
     vTaskDelay(500 / portTICK_PERIOD_MS);
-    nvMem.deleteConfig();
-    nvMem.deleteFleetHosts();
-    resetStat();
-    ESP.restart();
+    reset_configuration();   // same full wipe as holding the button; restarts
 }
 
 // ── OPTIONS (CORS preflight) ───────────────────────────────────────────────
-static void handleOptions() {
-    addCors();
+static void handleOptions() {   // reached through handleNotFound
     httpServer.send(204, "text/plain", "");
 }
 
@@ -754,7 +881,7 @@ static void handleOtaUpload() {
     HTTPUpload& upload = httpServer.upload();
 
     if (upload.status == UPLOAD_FILE_START) {
-        otaAuthorized = authOk();
+        otaAuthorized = originOk() && authCheck() == AUTH_OK;
         if (!otaAuthorized) {
             Serial.println("[OTA] Unauthorized upload rejected");
             return;
@@ -821,14 +948,10 @@ static void handleOtaUpload() {
 
 // ── POST /api/ota — response handler (called after upload finishes) ────────
 static void handleOtaComplete() {
-    addCors();
     bool uploadRan = otaAuthorized;
     otaAuthorized = false;   // never let the flag leak into the next request
-    if (!authOk()) {
-        httpServer.send(401, "application/json",
-            "{\"success\":false,\"error\":\"Unauthorized\"}");
-        return;
-    }
+    if (!beginApi()) return;
+    if (!uploadRan && !checkAuth()) return;
     if (!uploadRan) {
         // Authorized request, but no firmware file made it through the
         // upload callback (empty/missing multipart part).
@@ -864,9 +987,9 @@ static void handleOtaComplete() {
 
 // ── GET /api/pool/test ─────────────────────────────────────────────────────
 static void handlePoolTest() {
-    addCors();
+    if (!beginApi() || !checkAuth()) return;
     WiFiClient testClient;
-    bool ok = testClient.connect(Settings.PoolAddress.c_str(), Settings.PoolPort);
+    bool ok = testClient.connect(activePoolAddress().c_str(), activePoolPort());
     testClient.stop();
     if (ok) {
         httpServer.send(200, "application/json",
@@ -881,7 +1004,7 @@ static void handlePoolTest() {
 // Optional body {"url":...,"service":...} lets the dashboard test the values
 // currently in the form (before saving); otherwise the saved settings are used.
 static void handleAlertTest() {
-    addCors();
+    if (!beginApi()) return;
     if (!checkAuth()) return;
     String url, svc;
     String body = httpServer.arg("plain");
@@ -906,7 +1029,7 @@ static void handleAlertTest() {
 
 // ── 404 handler ────────────────────────────────────────────────────────────
 static void handleNotFound() {
-    addCors();
+    if (!beginApi()) return;
     if (httpServer.method() == HTTP_OPTIONS) { handleOptions(); return; }
     httpServer.send(404, "application/json", "{\"error\":\"Not found\"}");
 }
@@ -915,7 +1038,7 @@ static void handleNotFound() {
 // GET /api/history?range=1h|6h|24h|7d|30d — downsampled hashrate ring.
 // Returns {"range","step"(seconds),"khs":[oldest..newest]}.
 static void handleApiHistory() {
-    addCors();
+    if (!beginApi()) return;
     String r = httpServer.hasArg("range") ? httpServer.arg("range") : String("24h");
     int idx = -1;
     for (int i = 0; i < 5; i++) if (r == HIST_RANGE[i]) { idx = i; break; }
@@ -939,7 +1062,7 @@ static void handleApiHistory() {
 // GET /api/events?since=<epoch> — append-only event ring, newest-inclusive of
 // events strictly after `since`. Fixes the read-and-clear latch race.
 static void handleApiEvents() {
-    addCors();
+    if (!beginApi()) return;
     uint32_t since = httpServer.hasArg("since")
         ? (uint32_t)strtoul(httpServer.arg("since").c_str(), nullptr, 10) : 0;
 
@@ -974,8 +1097,8 @@ static void webui_task(void* pvParameters) {
     Serial.printf("[WEBUI] Task started — heap: %u bytes free\n", esp_get_free_heap_size());
 
     // Collect headers needed for auth / content-type
-    const char* hdrs[] = { "X-API-Token", "Authorization", "Content-Type" };
-    httpServer.collectHeaders(hdrs, 3);
+    const char* hdrs[] = { "X-API-Token", "Authorization", "Content-Type", "Origin" };
+    httpServer.collectHeaders(hdrs, 4);
 
     // Route table
     httpServer.on("/",              HTTP_GET,     handleRoot);
@@ -989,6 +1112,7 @@ static void webui_task(void* pvParameters) {
     httpServer.on("/api/fleet",     HTTP_GET,     handleApiFleetGet);
     httpServer.on("/api/fleet",     HTTP_POST,    handleApiFleetPost);
     httpServer.on("/api/discover",  HTTP_GET,     handleApiDiscover);
+    httpServer.on("/api/password",  HTTP_POST,    handleApiPassword);
     httpServer.on("/api/restart",   HTTP_POST,    handleApiRestart);
     httpServer.on("/api/reset",     HTTP_POST,    handleApiReset);
     httpServer.on("/api/pool/test", HTTP_GET,     handlePoolTest);
@@ -1057,5 +1181,6 @@ void webui_init() {
 void webui_notify_share_accepted()  { ev_share_accepted  = true; pushWebEvent(1); }
 void webui_notify_share_rejected()  { ev_share_rejected  = true; pushWebEvent(2); }
 void webui_notify_pool_disconnected() { ev_pool_disconnect = true; pushWebEvent(3); }
+void webui_notify_pool_switched(bool toBackup) { pushWebEvent(toBackup ? 4 : 5); }
 
 #endif // ENABLE_WEBUI

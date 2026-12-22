@@ -18,6 +18,7 @@
 #include <map>
 #include "mbedtls/sha256.h"
 #include "i2c_master.h"
+#include "poolFailover.h"
 #ifdef ENABLE_WEBUI
 #include "webUI.h"   // share/pool event hooks consumed by the web dashboard
 #endif
@@ -79,26 +80,62 @@ int currentIntervalIndex = 0;
 
 bool getMinerSubscribed() { return isMinerSuscribed; }
 
+static PoolFailover poolFailover;
+
+bool isOnBackupPool() { return poolFailover.onBackup(); }
+const String& activePoolAddress() {
+  return isOnBackupPool() ? Settings.BackupPoolAddress : Settings.PoolAddress;
+}
+int activePoolPort() {
+  return isOnBackupPool() ? Settings.BackupPoolPort : Settings.PoolPort;
+}
+
+static bool backupPoolConfigured() {
+  return Settings.BackupPoolAddress.length() > 0
+      && !(Settings.BackupPoolAddress.equalsIgnoreCase(Settings.PoolAddress)
+           && Settings.BackupPoolPort == Settings.PoolPort);
+}
+
+// Reports a change of pool once the new one really delivers work, so that two
+// dead pools being tried in turn do not flood the activity feed.
+static void reportPoolInUse() {
+  static bool reportedBackup = false;
+  if (isOnBackupPool() == reportedBackup) return;
+  reportedBackup = isOnBackupPool();
+#ifdef ENABLE_WEBUI
+  webui_notify_pool_switched(reportedBackup);
+#endif
+}
+
+// Marks the pool session as over and reports it, once per session.
+static void poolSessionEnded() {
+  if (!isMinerSuscribed) return;
+  isMinerSuscribed = false;
+#ifdef ENABLE_WEBUI
+  webui_notify_pool_disconnected();
+#endif
+}
+
 bool checkPoolConnection(void) {
   
   if (client.connected()) {
     return true;
   }
   
-  isMinerSuscribed = false;
+  poolSessionEnded();
 
   Serial.println("Client not connected, trying to connect..."); 
   
   //Resolve first time pool DNS and save IP
   if(serverIP == IPAddress(1,1,1,1)) {
-    WiFi.hostByName(Settings.PoolAddress.c_str(), serverIP);
+    WiFi.hostByName(activePoolAddress().c_str(), serverIP);
     Serial.printf("Resolved DNS and save ip (first time) got: %s\n", serverIP.toString());
   }
 
   //Try connecting pool IP
-  if (!client.connect(serverIP, Settings.PoolPort)) {
-    Serial.println("Imposible to connect to : " + Settings.PoolAddress);
-    WiFi.hostByName(Settings.PoolAddress.c_str(), serverIP);
+  if (!client.connect(serverIP, activePoolPort())) {
+    Serial.println("Imposible to connect to : " + activePoolAddress());
+    WiFi.hostByName(activePoolAddress().c_str(), serverIP);
     Serial.printf("Resolved DNS got: %s\n", serverIP.toString());
     return false;
   }
@@ -256,6 +293,32 @@ void runStratumWorker(void *name) {
   uint32_t job_pool = 0xFFFFFFFF;
   uint32_t last_job_time = millis();
 
+  bool got_job = false; //since the last subscription
+
+  poolFailover.setBackupAvailable(backupPoolConfigured());
+
+  // Close the connection and forget everything tied to that pool.
+  auto dropPool = [&]() {
+    client.stop();
+    poolSessionEnded();
+    MiningJobStop(job_pool, s_submition_map);
+  };
+  // The active pool changed: resolve its name again and start from our own
+  // difficulty instead of the one the other pool had set.
+  auto poolChanged = [&]() {
+    serverIP = IPAddress(1, 1, 1, 1);
+    currentPoolDifficulty = DEFAULT_DIFFICULTY;
+    Serial.printf("[WORKER] Using %s pool %s:%d\n", isOnBackupPool() ? "backup" : "main",
+                  activePoolAddress().c_str(), activePoolPort());
+  };
+  // The active pool failed: move to the other one if it is time to, then wait.
+  auto poolFailed = [&]() {
+    if (poolFailover.onFailure(millis())) poolChanged();
+    uint32_t wait_ms = poolFailover.retryQuickly() ? PoolFailover::RETRY_MS
+                                                   : (1 + rand() % 60) * 1000;
+    vTaskDelay(wait_ms / portTICK_PERIOD_MS);
+  };
+
   while(true) {
       
     if(WiFi.status() != WL_CONNECTED){
@@ -267,11 +330,19 @@ void runStratumWorker(void *name) {
       continue;
     } 
 
+    if (isMinerSuscribed && !got_job && !client.connected())
+    {
+      //The pool accepted us but hung up without giving any work
+      dropPool();
+      poolFailed();
+      continue;
+    }
+
     if(!checkPoolConnection()){
-      //If server is not reachable add random delay for connection retries
-      //Generate value between 1 and 60 secs
+      //If server is not reachable, wait before retrying (random 1-60 secs
+      //unless a backup pool is worth trying first)
       MiningJobStop(job_pool, s_submition_map);
-      vTaskDelay(((1 + rand() % 60) * 1000) / portTICK_PERIOD_MS);
+      poolFailed();
       continue;
     }
 
@@ -282,8 +353,8 @@ void runStratumWorker(void *name) {
 
       // STEP 1: Pool server connection (SUBSCRIBE)
       if(!tx_mining_subscribe(client, mWorker)) { 
-        client.stop();
-        MiningJobStop(job_pool, s_submition_map);
+        dropPool();
+        poolFailed();
         continue; 
       }
       
@@ -297,6 +368,7 @@ void runStratumWorker(void *name) {
       tx_suggest_difficulty(client, currentPoolDifficulty);
 
       isMinerSuscribed=true;
+      got_job = false;
       mMonitor.NerdStatus = NM_hashing;
       uint32_t time_now = millis();
       mLastTXtoPool = time_now;
@@ -307,12 +379,8 @@ void runStratumWorker(void *name) {
     if(checkPoolInactivity(KEEPALIVE_TIME_ms, POOLINACTIVITY_TIME_ms)){
       //Restart connection
       Serial.println("  Detected more than 2 min without data form stratum server. Closing socket and reopening...");
-      client.stop();
-      isMinerSuscribed=false;
-      MiningJobStop(job_pool, s_submition_map);
-#ifdef ENABLE_WEBUI
-      webui_notify_pool_disconnected();
-#endif
+      dropPool();
+      poolFailed();
       continue;
     }
 
@@ -322,9 +390,25 @@ void runStratumWorker(void *name) {
         last_job_time = time_now;
       if (time_now >= last_job_time + 10*60*1000)  //10minutes without job
       {
+        dropPool();
+        poolFailed();
+        continue;
+      }
+    }
+
+    if (poolFailover.shouldProbeMain(millis()))
+    {
+      //Mining on the backup: see whether the main pool is back, over a second
+      //connection so that the current one keeps working if it is not
+      WiFiClient probe;
+      bool reachable = probe.connect(Settings.PoolAddress.c_str(), Settings.PoolPort, 3000);
+      probe.stop();
+      if (poolFailover.onProbe(reachable, millis()))
+      {
         client.stop();
-        isMinerSuscribed=false;
+        isMinerSuscribed = false; //planned switch, not a lost connection
         MiningJobStop(job_pool, s_submition_map);
+        poolChanged();
         continue;
       }
     }
@@ -355,6 +439,9 @@ void runStratumWorker(void *name) {
                                           }
                                           //Increse templates readed
                                           templates++;
+                                          got_job = true;
+                                          poolFailover.onJob();
+                                          reportPoolInUse();
                                           job_pool++;
                                           s_working_current_job_id = job_pool & 0xFF; //Terminate current job in thread
 
@@ -436,9 +523,7 @@ void runStratumWorker(void *name) {
                                       } else
                                       {
                                         Serial.println("Parsing error, need restart");
-                                        client.stop();
-                                        isMinerSuscribed=false;
-                                        MiningJobStop(job_pool, s_submition_map);
+                                        dropPool();
                                       }
                                       break;
           case MINING_SET_DIFFICULTY: parse_mining_set_difficulty(line, currentPoolDifficulty);
@@ -1215,6 +1300,14 @@ void resetStat() {
     templates = hashes = Mhashes = totalKHashes = elapsedKHs = upTime = shares = valids = 0;
     best_diff = 0.0;
     saveStat();
+}
+
+void eraseSavedStat() {
+    nvs_handle_t handle;
+    if (nvs_open("state", NVS_READWRITE, &handle) != ESP_OK) return;
+    nvs_erase_all(handle);
+    nvs_commit(handle);
+    nvs_close(handle);
 }
 
 void runMonitor(void *name)

@@ -18,6 +18,9 @@
 
 #include <ArduinoJson.h>
 #include <esp_flash.h>
+#ifdef ENABLE_WEBUI
+#include "webUI.h"
+#endif
 
 
 // Flag for saving data
@@ -123,8 +126,9 @@ void reset_configuration()
 {
     Serial.println("Erasing Config, restarting");
     nvMem.deleteConfig();
-    resetStat();
-    wm.resetSettings();
+    nvMem.deleteFleetHosts();
+    eraseSavedStat();
+    wm.resetSettings();   // WiFi network and password
     ESP.restart();
 }
 
@@ -235,10 +239,40 @@ void init_WifiManager()
   // Text box (String) - 80 characters maximum
   WiFiManagerParameter password_text_box("Poolpassword - Optional", "Pool password", Settings.PoolPassword, 80);
 
+  // Backup pool, used while the main pool is down
+  WiFiManagerParameter backup_text_box("BackupPoolurl", "Backup pool url (Optional)", Settings.BackupPoolAddress.c_str(), 80);
+  char convertedBackupPort[12];
+  snprintf(convertedBackupPort, sizeof(convertedBackupPort), "%d", Settings.BackupPoolPort);
+  WiFiManagerParameter backup_port_text_box("BackupPoolport", "Backup pool port", convertedBackupPort, 7);
+#ifdef ENABLE_WEBUI
+  // Never pre-filled: only a hash is stored. Blank keeps the current password.
+  WiFiManagerParameter webpass_text_box("WebPassword", "Dashboard password (8-64 characters, blank = no change)", "", 64,
+                                        "type=\"password\" minlength=\"8\" autocomplete=\"new-password\"");
+#endif
+
+  // Copies the form fields that every save path below shares
+  auto readExtraFields = [&]() {
+      Settings.BackupPoolAddress = backup_text_box.getValue();
+      Settings.BackupPoolAddress.trim();
+      Settings.BackupPoolPort = atoi(backup_port_text_box.getValue());
+      if (Settings.BackupPoolPort < 1 || Settings.BackupPoolPort > 65535)
+          Settings.BackupPoolPort = DEFAULT_BACKUP_POOLPORT;
+#ifdef ENABLE_WEBUI
+      const char* newPass = webpass_text_box.getValue();
+      if (newPass[0] != '\0' && !webui_set_password(newPass))
+          Serial.println("Dashboard password ignored: use 8-64 plain characters");
+#endif
+  };
+
   // Add all defined parameters
   wm.addParameter(&pool_text_box);
   wm.addParameter(&port_text_box_num);
   wm.addParameter(&password_text_box);
+  wm.addParameter(&backup_text_box);
+  wm.addParameter(&backup_port_text_box);
+#ifdef ENABLE_WEBUI
+  wm.addParameter(&webpass_text_box);
+#endif
   wm.addParameter(&addr_text_box);
   wm.addParameter(&time_text_box_num);
   wm.addParameter(&features_html);
@@ -276,6 +310,7 @@ void init_WifiManager()
             Serial.println("failed to connect and hit timeout");
             Settings.PoolAddress = pool_text_box.getValue();
             Settings.PoolPort = atoi(port_text_box_num.getValue());
+            readExtraFields();
             strncpy(Settings.PoolPassword, password_text_box.getValue(), sizeof(Settings.PoolPassword));
             strncpy(Settings.BtcWallet, addr_text_box.getValue(), sizeof(Settings.BtcWallet));
             Settings.Timezone = atoi(time_text_box_num.getValue());
@@ -309,6 +344,7 @@ void init_WifiManager()
                 // Save new config            
                 Settings.PoolAddress = pool_text_box.getValue();
                 Settings.PoolPort = atoi(port_text_box_num.getValue());
+                readExtraFields();
                 strncpy(Settings.PoolPassword, password_text_box.getValue(), sizeof(Settings.PoolPassword));
                 strncpy(Settings.BtcWallet, addr_text_box.getValue(), sizeof(Settings.BtcWallet));
                 Settings.Timezone = atoi(time_text_box_num.getValue());
@@ -415,6 +451,7 @@ void init_WifiManager()
     // Save the custom parameters to FS
     if (shouldSaveConfig)
     {
+        readExtraFields();
         nvMem.saveConfig(&Settings);
         #if defined(ESP32_2432S028R) || defined(ESP32_2432S028_2USB)
          if (Settings.invertColors) ESP.restart();                

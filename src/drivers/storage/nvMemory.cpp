@@ -27,9 +27,9 @@ bool nvMemory::saveConfig(TSettings* Settings)
         // Save Config in JSON format
         Serial.println(F("SPIFS: Saving configuration."));
 
-        // Create a JSON document (1536: WireGuard keys/endpoint/preshared key +
-        // alert webhook URL would overflow the old 512-byte pool)
-        StaticJsonDocument<1536> json;
+        // On the heap: this also runs on the small setup() stack. Sized for the
+        // WireGuard keys, webhook URL, backup pool and password hash together.
+        DynamicJsonDocument json(2560);
         json[JSON_SPIFFS_KEY_POOLURL] = Settings->PoolAddress;
         json[JSON_SPIFFS_KEY_POOLPORT] = Settings->PoolPort;
         json[JSON_SPIFFS_KEY_POOLPASS] = Settings->PoolPassword;
@@ -47,6 +47,15 @@ bool nvMemory::saveConfig(TSettings* Settings)
         json[JSON_KEY_WG_PSK] = Settings->wgPresharedKey;
         json[JSON_KEY_ALERT_URL] = Settings->alertUrl;
         json[JSON_KEY_ALERT_SVC] = Settings->alertService;
+        json[JSON_KEY_BACKUPURL] = Settings->BackupPoolAddress;
+        json[JSON_KEY_BACKUPPORT] = Settings->BackupPoolPort;
+        json[JSON_KEY_WEBPASS] = Settings->webPassHash;
+        if (json.overflowed())
+        {
+            // Never replace a good file with one that is missing settings
+            Serial.println("SPIFS: Not enough memory to save configuration");
+            return false;
+        }
 
         // Open config file
         File configFile = SPIFFS.open(JSON_CONFIG_FILE, "w");
@@ -96,7 +105,7 @@ bool nvMemory::loadConfig(TSettings* Settings)
             if (configFile)
             {
                 Serial.println("SPIFS: Loading config file");
-                StaticJsonDocument<1536> json;
+                DynamicJsonDocument json(2560);
                 DeserializationError error = deserializeJson(json, configFile);
                 configFile.close();
                 // Do not dump the raw config to serial — it contains the pool
@@ -134,6 +143,10 @@ bool nvMemory::loadConfig(TSettings* Settings)
                     Settings->wgPresharedKey = json[JSON_KEY_WG_PSK] | Settings->wgPresharedKey;
                     Settings->alertUrl = json[JSON_KEY_ALERT_URL] | Settings->alertUrl;
                     Settings->alertService = json[JSON_KEY_ALERT_SVC] | Settings->alertService;
+                    Settings->BackupPoolAddress = json[JSON_KEY_BACKUPURL] | Settings->BackupPoolAddress;
+                    if (json.containsKey(JSON_KEY_BACKUPPORT))
+                        Settings->BackupPoolPort = json[JSON_KEY_BACKUPPORT].as<int>();
+                    Settings->webPassHash = json[JSON_KEY_WEBPASS] | Settings->webPassHash;
                     return true;
                 }
                 else

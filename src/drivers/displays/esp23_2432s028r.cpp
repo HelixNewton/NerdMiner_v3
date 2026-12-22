@@ -10,6 +10,7 @@
 #include "media/Free_Fonts.h"
 #include "version.h"
 #include "monitor.h"
+#include "mining.h"
 #include "OpenFontRender.h"
 #include <SPI.h>
 #include "rotation.h"
@@ -153,7 +154,7 @@ extern unsigned long mPoolUpdate;
 
 void printPoolData(){
   if ((hasChangedScreen) || (mPoolUpdate == 0) || (millis() - mPoolUpdate > UPDATE_POOL_min * 60 * 1000)){     
-      if (Settings.PoolAddress != "tn.vkbit.com") { 
+      if (activePoolAddress() != "tn.vkbit.com") { 
           pData = getPoolData();             
           background.createSprite(320,50); //Background Sprite
           if (!background.created()) {    

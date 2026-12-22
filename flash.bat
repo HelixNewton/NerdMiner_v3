@@ -120,7 +120,7 @@ if "%METHOD%"=="1" if "%VPN_OK%"=="1" (
   echo.
   echo %YEL%WireGuard VPN ^(optional^):%RST% full-tunnel VPN — reach this miner
   echo   remotely and encrypt pool traffic. Configure the keys later in Settings.
-  echo   Note: also build with an API token ^(WEBUI_AUTH_TOKEN^) for a VPN unit.
+  echo   Note: set a dashboard password after flashing a VPN unit.
   set /p WG_ANS="Enable WireGuard VPN in this build? [y/N]: "
   if /i "!WG_ANS!"=="y" (
     set "WG_FLAGS=-DENABLE_WIREGUARD=1"
