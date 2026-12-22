@@ -1,0 +1,70 @@
+name: Build firmware
+
+# Builds every board in platformio.ini's default_envs, one job per board, so a
+# red check names the board that broke. release.yml reuses this workflow.
+
+on:
+  pull_request:
+    paths-ignore: ['**.md', 'images/**', '3d_files/**', 'bin/**']
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'images/**', '3d_files/**', 'bin/**']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  boards:
+    name: List boards
+    runs-on: ubuntu-latest
+    outputs:
+      envs: ${{ steps.list.outputs.envs }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install platformio
+      - id: list
+        run: |
+          envs=$(pio project config --json-output | jq -ce '
+            [.[] | select(.[0] == "platformio") | .[1][]
+                 | select(.[0] == "default_envs") | .[1][]]
+            | if length > 0 then . else error("no default_envs") end')
+          echo "envs=$envs" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.env }}
+    needs: boards
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        env: ${{ fromJSON(needs.boards.outputs.envs) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install platformio
+      - name: Download toolchain and libraries
+        # Only the downloads are retried; a compile error fails straight away.
+        run: |
+          for attempt in 1 2 3; do
+            pio pkg install -e "${{ matrix.env }}" && exit 0
+            sleep $((attempt * 20))
+          done
+          exit 1
+      - name: Build
+        run: pio run -e "${{ matrix.env }}"
+      - name: Check the images
+        run: python .github/scripts/check_firmware.py "${{ matrix.env }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware-${{ matrix.env }}
+          path: firmware/*/*.bin
+          if-no-files-found: error
+          retention-days: 14
